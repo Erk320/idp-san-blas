@@ -1,11 +1,17 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idp_san_blas/app.dart';
 import 'package:idp_san_blas/core/network/api_exception.dart';
+import 'package:idp_san_blas/core/database/local_database.dart';
 import 'package:idp_san_blas/core/providers.dart';
 import 'package:idp_san_blas/features/auth/data/app_user.dart';
 import 'package:idp_san_blas/features/auth/data/auth_repository.dart';
+import 'package:idp_san_blas/features/songs/data/song.dart';
+import 'package:idp_san_blas/features/songs/data/songs_repository.dart';
+import 'package:idp_san_blas/features/songs/songs_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const testUser = AppUser(
@@ -119,20 +125,157 @@ class FakeAuthRepository implements AuthRepository {
   }
 }
 
-/// Monta la app completa con el repositorio falso.
-Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repo) async {
-  SharedPreferences.setMockInitialValues({});
-  final prefs = await SharedPreferences.getInstance();
+const testAdmin = AppUser(
+  id: 'a1',
+  username: 'pastor',
+  displayName: 'Pastor Juan',
+  avatarKey: 'dove_white',
+  role: 'admin',
+);
+
+const sampleSong = Song(
+  id: 's1',
+  title: 'Cuán grande es Él',
+  author: 'Tradicional',
+  originalKey: 'G',
+  bpm: 72,
+  timeSignature: '4/4',
+  tags: ['adoración', 'lenta'],
+  content: '{start_of_verse: Estrofa}\n[G]Señor mi Dios, al con[C]templar los [G]cielos\n'
+      '{end_of_verse}\n\n{start_of_chorus}\n[G]Mi corazón en[D/F#]tona la can[G]ción\n'
+      '{end_of_chorus}',
+);
+
+const otherSong = Song(
+  id: 's2',
+  title: 'Alabad',
+  originalKey: 'Bb',
+  tags: ['rápida'],
+  content: '[Bb]Alabad al Se[F]ñor',
+);
+
+/// Biblioteca de alabanzas en memoria; imita la búsqueda de la API.
+class FakeSongsRepository implements SongsRepository {
+  FakeSongsRepository([List<Song>? songs])
+      : songs = [
+          ...(songs ?? [sampleSong, otherSong])
+        ];
+
+  final List<Song> songs;
+  final calls = <String>[];
+  ApiException? failWith;
+  var _nextId = 100;
+
+  static String _plain(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'\[[^\]]*\]'), '')
+      .replaceAll(RegExp('[áà]'), 'a')
+      .replaceAll(RegExp('[éè]'), 'e')
+      .replaceAll(RegExp('[íì]'), 'i')
+      .replaceAll(RegExp('[óò]'), 'o')
+      .replaceAll(RegExp('[úùü]'), 'u')
+      .replaceAll('ñ', 'n');
+
+  void _check() {
+    if (failWith != null) throw failWith!;
+  }
+
+  @override
+  Future<List<SongSummary>> list([SongQuery query = const SongQuery()]) async {
+    calls.add('list:${query.q}');
+    _check();
+    final q = _plain(query.q.trim());
+    return [
+      for (final s in [...songs]..sort((a, b) => a.title.compareTo(b.title)))
+        if ((q.isEmpty || _plain('${s.title} ${s.author ?? ''} ${s.content}').contains(q)) &&
+            (query.tag == null || s.tags.contains(query.tag)) &&
+            (query.key == null || s.originalKey == query.key))
+          s,
+    ];
+  }
+
+  @override
+  Future<Song> get(String id) async {
+    _check();
+    return songs.firstWhere(
+      (s) => s.id == id,
+      orElse: () => throw const ApiException(
+        'ALABANZA_NO_ENCONTRADA',
+        'La alabanza no existe o fue quitada.',
+      ),
+    );
+  }
+
+  Song _build(String id, SongInput i) => Song(
+        id: id,
+        title: i.title,
+        author: i.author,
+        originalKey: i.originalKey,
+        bpm: i.bpm,
+        timeSignature: i.timeSignature,
+        tags: i.tags,
+        referenceUrl: i.referenceUrl,
+        content: i.content,
+      );
+
+  @override
+  Future<Song> create(SongInput input) async {
+    calls.add('create:${input.title}');
+    _check();
+    final song = _build('s${_nextId++}', input);
+    songs.add(song);
+    return song;
+  }
+
+  @override
+  Future<Song> update(String id, SongInput input) async {
+    calls.add('update:$id');
+    _check();
+    final song = _build(id, input);
+    songs[songs.indexWhere((s) => s.id == id)] = song;
+    return song;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    calls.add('delete:$id');
+    _check();
+    songs.removeWhere((s) => s.id == id);
+  }
+}
+
+/// Monta la app completa con repositorios falsos y SQLite en memoria.
+Future<LocalDatabase> pumpApp(
+  WidgetTester tester,
+  FakeAuthRepository repo, {
+  FakeSongsRepository? songs,
+  LocalDatabase? database,
+  Map<String, Object> prefs = const {},
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final sharedPrefs = await SharedPreferences.getInstance();
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final db = database ?? LocalDatabase(NativeDatabase.memory());
+  addTearDown(() async {
+    // Desmonta la app antes de cerrar la base para cancelar sus consultas activas.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1)); // timers de drift al cancelar consultas
+    // Cerrar la base necesita E/S real, fuera del reloj simulado de la prueba.
+    await tester.runAsync(db.close);
+  });
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
+        sharedPreferencesProvider.overrideWithValue(sharedPrefs),
         authRepositoryProvider.overrideWithValue(repo),
+        songsRepositoryProvider.overrideWithValue(songs ?? FakeSongsRepository()),
+        localDatabaseProvider.overrideWithValue(db),
       ],
       child: const IdpApp(),
     ),
   );
   await tester.pumpAndSettle();
+  return db;
 }
 
 /// Busca el campo de texto editable dentro de un widget con [key].

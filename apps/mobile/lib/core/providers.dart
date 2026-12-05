@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/data/auth_repository.dart';
 import 'config.dart';
+import 'database/local_database.dart';
 import 'network/api_client.dart';
 import 'storage/session_storage.dart';
 import 'storage/token_store.dart';
@@ -27,6 +28,13 @@ final dioProvider = Provider<Dio>(
     onSessionExpired: () => ref.read(authControllerProvider.notifier).sessionExpired(),
   ),
 );
+
+/// SQLite del teléfono (notas locales, tono personal). Las pruebas usan una base en memoria.
+final localDatabaseProvider = Provider<LocalDatabase>((ref) {
+  final db = LocalDatabase.open();
+  ref.onDispose(db.close);
+  return db;
+});
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => HttpAuthRepository(

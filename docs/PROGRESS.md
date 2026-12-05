@@ -27,7 +27,7 @@ Notas:
 - [x] Errores `{ code, message }` en español con códigos estables
 - [x] Pruebas: unitarias (health, limitador) + e2e de auth, permisos, Master Password, usuarios, alabanzas y límite de intentos
 
-## Fase 2 — App base (en revisión)
+## Fase 2 — App base (completa)
 
 - [x] Cliente HTTP (dio) con access token automático y renovación con refresh token ante 401 (una sola renovación aunque fallen varias peticiones a la vez); cuenta deshabilitada o refresh rechazado → vuelve al login
 - [x] Tokens en almacenamiento seguro (Android Keystore); usuario en caché para entrar sin señal
@@ -38,3 +38,19 @@ Notas:
 - [x] Router con redirecciones según la sesión (carga → login → pestañas)
 - [x] Android: permiso de Internet, nombre "idp San Blas" y `layoutInDisplayCutoutMode = shortEdges` (`tool/configure_android.sh`)
 - [x] Pruebas: interceptor de refresh, redirecciones, validaciones, avatares, flujos de login/registro/perfil/elevación y **matriz de pantallas** (720×1280, 1080×2400 con cámara perforada, tablet) con letra 1.3× sin desbordes ni contenido bajo el notch
+
+## Fase 3 — Alabanzas (en revisión)
+
+- [x] Motor de transposición como paquete Dart puro (`apps/mobile/packages/chords`): sostenidos/bemoles según el tono destino (C y Am mixtos: Bb y F#), acordes con bajo, extensiones, tonos menores; **100 % de líneas cubiertas** por pruebas
+- [x] Parser ChordPro (secciones, comentarios, `{chorus}`, tablaturas) e importador de "acordes encima de la letra"
+- [x] API: búsqueda por fragmento de letra sin tildes y aunque un acorde parta la palabra (columna `search_text`, migración con relleno)
+- [x] Inicio: buscador (con espera de 350 ms, busca en el servidor), chips de etiqueta y tono, lista con tono original, arrastrar para recargar, botón "+" solo admin
+- [x] Alabanza: acordes sobre la letra sin partir palabras al saltar de renglón, coro resaltado, cabecera "Tono: A (original G, +2)", − / + y chips de tonos, tamaño de letra y vista solo letra (se recuerdan en el teléfono)
+- [x] Tono personal por usuario y alabanza guardado en SQLite (drift)
+- [x] Mis notas: privadas en SQLite (`local_notes` con usuario), agregar, editar y borrar
+- [x] Editor (admin): crear, editar y quitar (papelera); importar acordes sobre la letra; vista previa; validación igual a la API; aviso al salir con cambios
+- [x] CI: pruebas del paquete `chords` y verificación de que el código generado de drift está al día
+- [x] Pruebas: widget de lista, búsqueda, filtros, visor, tono personal, notas, editor, permisos y matriz de pantallas
+- [ ] Verificar en teléfonos: alabanza creada en un teléfono visible en otro (criterio de la fase)
+
+Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (Fase 5), modo escenario y caché sin señal (Fase 7).

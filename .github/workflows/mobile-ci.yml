@@ -24,6 +24,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: código generado (drift) al día
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code -- lib || {
+            echo "::error::El código generado no está al día: ejecuta 'dart run build_runner build' y haz commit."
+            exit 1
+          }
       - name: flutter analyze
         run: |
           if ! flutter analyze > analyze.txt 2>&1; then
@@ -36,6 +43,11 @@ jobs:
         run: |
           flutter test --machine > test-results.jsonl || true
           python3 tool/test_annotations.py test-results.jsonl
+      - name: paquete chords (motor de transposición)
+        working-directory: apps/mobile/packages/chords
+        run: |
+          dart pub get
+          dart test --reporter expanded
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:

@@ -36,3 +36,6 @@ Thumbs.db
 
 # SDK de Flutter local (no se versiona)
 /flutter/
+
+# Herramientas locales de Android (adb), no son parte del proyecto
+/platform-tools/

@@ -52,6 +52,24 @@ void main() {
         await tester.scrollUntilVisible(find.text('Cerrar sesión'), 200);
         await tester.pumpAndSettle();
       });
+
+      testWidgets('alabanza, notas y editor sin recortes', (tester) async {
+        configure(tester, device);
+        await pumpApp(tester, FakeAuthRepository(signedInAs: testAdmin));
+        _expectBelowNotch(tester, find.byKey(const Key('song_search')), device);
+
+        await tapOn(tester, find.widgetWithText(ListTile, 'Cuán grande es Él'));
+        _expectBelowNotch(tester, find.byKey(const Key('key_header')), device);
+        await tapOn(tester, find.byKey(const Key('key_up')));
+        await tapOn(tester, find.text('Mis notas'));
+        expect(find.byKey(const Key('note_input')), findsOneWidget);
+
+        await tapOn(tester, find.byKey(const Key('edit_song')));
+        _expectBelowNotch(tester, find.text('Editar alabanza'), device);
+        await tester.ensureVisible(find.byKey(const Key('song_content')));
+        await tester.pumpAndSettle();
+        await tapOn(tester, find.text('Vista previa'));
+      });
     });
   }
 }

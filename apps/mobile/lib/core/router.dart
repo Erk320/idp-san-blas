@@ -12,6 +12,8 @@ import '../features/home/home_screen.dart';
 import '../features/profile/master_password_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/setlists/setlists_screen.dart';
+import '../features/songs/song_editor_screen.dart';
+import '../features/songs/song_screen.dart';
 import 'shell.dart';
 
 const _publicRoutes = {'/login', '/registro'};
@@ -29,9 +31,15 @@ String? authRedirect(AuthState auth, String location) {
         return location == '/master-password' ? null : '/master-password';
       }
       if (_publicRoutes.contains(location) || location == '/cargando') return '/inicio';
+      // El editor de alabanzas es solo para administradores.
+      if (!user.isAdmin && _isSongEditor(location)) return '/inicio';
       return null;
   }
 }
+
+bool _isSongEditor(String location) =>
+    location == '/inicio/nueva' ||
+    (location.startsWith('/inicio/alabanza/') && location.endsWith('/editar'));
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -51,11 +59,30 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const MasterPasswordScreen(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) =>
-            AppShell(navigationShell: navigationShell),
+        builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(routes: [
-            GoRoute(path: '/inicio', builder: (context, state) => const HomeScreen()),
+            GoRoute(
+              path: '/inicio',
+              builder: (context, state) => const HomeScreen(),
+              routes: [
+                GoRoute(
+                  path: 'nueva',
+                  builder: (context, state) => const SongEditorScreen(),
+                ),
+                GoRoute(
+                  path: 'alabanza/:id',
+                  builder: (context, state) => SongScreen(songId: state.pathParameters['id']!),
+                  routes: [
+                    GoRoute(
+                      path: 'editar',
+                      builder: (context, state) =>
+                          SongEditorScreen(songId: state.pathParameters['id']),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/setlists', builder: (context, state) => const SetlistsScreen()),
