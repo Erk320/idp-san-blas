@@ -37,7 +37,10 @@ jobs:
             grep -E '^\s*(info|warning|error) ' analyze.txt | sed -E 's/^\s*/::error::/' || true
             exit 1
           fi
-      - run: flutter test --reporter github
+      - name: flutter test
+        run: |
+          flutter test --machine > test-results.jsonl || true
+          python3 tool/test_annotations.py test-results.jsonl
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
