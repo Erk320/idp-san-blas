@@ -23,7 +23,11 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
+      - name: dependencias (app y paquete chords)
+        run: |
+          flutter pub get
+          # flutter analyze también revisa packages/chords: necesita sus dependencias.
+          (cd packages/chords && dart pub get)
       - name: código generado (drift) al día
         run: |
           dart run build_runner build --delete-conflicting-outputs
@@ -45,9 +49,7 @@ jobs:
           python3 tool/test_annotations.py test-results.jsonl
       - name: paquete chords (motor de transposición)
         working-directory: apps/mobile/packages/chords
-        run: |
-          dart pub get
-          dart test --reporter expanded
+        run: dart test --reporter expanded
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
