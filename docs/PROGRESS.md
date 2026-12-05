@@ -9,7 +9,8 @@
 - [x] App Flutter: tema oscuro, go_router con 5 pestañas, pantallas vacías con `SafeArea`
 - [x] Workflows: `api-ci`, `mobile-ci`, `release`, `db-backup`
 - [ ] Verificar: push a `main` despliega la API en Render
-- [ ] Verificar: Actions genera el APK de prueba
+- [x] Verificar: `api-ci` en verde (lint, unitarias, migración, semilla, e2e con Postgres, build)
+- [x] Verificar: `mobile-ci` en verde y genera el APK de prueba (artefacto `idp-san-blas-debug-apk`)
 
 Notas:
 - Flutter no está instalado en la PC de desarrollo; la carpeta `android/` se genera en CI con `flutter create`. Al instalar Flutter, generarla localmente y commitearla (quitarla de `.gitignore`).
