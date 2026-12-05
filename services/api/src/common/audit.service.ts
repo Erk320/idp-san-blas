@@ -1,0 +1,28 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+export type AuditAction =
+  | 'user.elevate'
+  | 'user.disable'
+  | 'user.enable'
+  | 'user.demote'
+  | 'user.delete'
+  | 'master_password.change'
+  | 'song.create'
+  | 'song.update'
+  | 'song.delete';
+
+@Injectable()
+export class AuditService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  log(
+    actorId: string,
+    action: AuditAction,
+    target?: string,
+    tx: Prisma.TransactionClient = this.prisma,
+  ) {
+    return tx.auditLog.create({ data: { actorId, action, target } });
+  }
+}

@@ -5,3 +5,9 @@
 | 1 | ¿Plan de Postgres en Render? | Gratuito durante el desarrollo; pasar a pago (o a otro proveedor) antes del piloto, porque la base gratuita se borra a los 30 días. |
 | 2 | ¿`android/` versionado? | Se genera en CI hasta que haya Flutter en la PC; luego se commitea. |
 | 3 | Flutter stable depreca `package:flutter/material.dart` → `package:material_ui` | Se ignora `deprecated_member_use` en `analysis_options.yaml`; migrar cuando las dependencias (go_router, etc.) lo hagan. |
+| 4 | ¿Qué hace `POST /auth/logout`? | Sube `token_version`: cierra la sesión en **todos** los dispositivos del usuario (no hay tabla de refresh tokens). |
+| 5 | ¿Límite de intentos en el login? | Sí, además del de Master Password: 10 intentos fallidos / 15 min por ID y por IP (en memoria; una sola instancia). |
+| 6 | ¿`PATCH /users/:id/role` puede ascender? | No: solo `role: "user"` (quitar admin). Para ser admin se usa la Master Password. |
+| 7 | ¿Qué pasa con el ID (username) de un usuario eliminado? | Se libera (se renombra a `eliminado_<uuid>`) para que pueda reutilizarse; la fila se conserva para los comentarios. |
+| 8 | ¿Set de avatares? | 8 íconos (guitar, piano, mic, drums, bass, dove, cross, note) × 3 colores (blue, green, orange) = 24 claves `icono_color`. Ver `services/api/src/common/avatars.ts`. |
+| 9 | ¿Filtro por tono en `GET /songs`? | Se agregó `key=` (tono original), porque Inicio filtra por etiqueta y tono. |
