@@ -73,6 +73,13 @@ describe('Alabanzas (e2e)', () => {
       .set(bearer(musician))
       .expect(200);
     expect(byLyrics.body).toHaveLength(1);
+    // Sin tildes y aunque un acorde parta la palabra: "can[C]ción"
+    for (const q of ['cancion', 'CUAN grande', 'corazón entona']) {
+      const res = await http.get('/api/v1/songs').query({ q }).set(bearer(musician)).expect(200);
+      expect(res.body.map((s: { title: string }) => s.title)).toEqual(['Cuán grande es Él']);
+    }
+    const none = await http.get('/api/v1/songs').query({ q: 'start_of' }).set(bearer(musician));
+    expect(none.body).toHaveLength(0);
     const byTag = await http
       .get('/api/v1/songs')
       .query({ tag: 'Rápida' })
@@ -98,6 +105,21 @@ describe('Alabanzas (e2e)', () => {
       .send({ bpm: 80, originalKey: 'A' })
       .expect(200);
     expect(res.body).toMatchObject({ bpm: 80, originalKey: 'A', title: 'Cuán grande es Él' });
+    expect(res.body.searchText).toBeUndefined();
+
+    await http
+      .patch(`/api/v1/songs/${songId}`)
+      .set(bearer(admin))
+      .send({ content: '[A]Santo es el Se[E]ñor' })
+      .expect(200);
+    const found = await http
+      .get('/api/v1/songs')
+      .query({ q: 'santo es el senor' })
+      .set(bearer(musician))
+      .expect(200);
+    expect(found.body).toHaveLength(1);
+    const old = await http.get('/api/v1/songs').query({ q: 'entona' }).set(bearer(musician));
+    expect(old.body).toHaveLength(0);
   });
 
   it('borrar manda a la papelera: deja de verse para todos', async () => {

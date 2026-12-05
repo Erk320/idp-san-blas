@@ -3,6 +3,7 @@ import { Prisma, Song, User } from '@prisma/client';
 import { AuditService } from '../common/audit.service';
 import { Errors } from '../common/app-error';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildSearchText, normalizeForSearch } from './search-text';
 import { CreateSongDto, SongDto, SongQueryDto, SongSummaryDto, UpdateSongDto } from './songs.dto';
 
 @Injectable()
@@ -14,10 +15,8 @@ export class SongsService {
 
   async list(query: SongQueryDto): Promise<SongSummaryDto[]> {
     const where: Prisma.SongWhereInput = { deletedAt: null };
-    if (query.q) {
-      const contains = { contains: query.q, mode: 'insensitive' as const };
-      where.OR = [{ title: contains }, { author: contains }, { content: contains }];
-    }
+    const q = query.q ? normalizeForSearch(query.q) : '';
+    if (q) where.searchText = { contains: q };
     if (query.tag) where.tags = { has: query.tag };
     if (query.key) where.originalKey = query.key;
 
@@ -31,16 +30,27 @@ export class SongsService {
 
   async create(actor: User, dto: CreateSongDto): Promise<SongDto> {
     return this.prisma.$transaction(async (tx) => {
-      const song = await tx.song.create({ data: { ...dto, createdById: actor.id } });
+      const song = await tx.song.create({
+        data: {
+          ...dto,
+          searchText: buildSearchText(dto.title, dto.author, dto.content),
+          createdById: actor.id,
+        },
+      });
       await this.audit.log(actor.id, 'song.create', `song:${song.id}`, tx);
       return SongDto.fromSong(song);
     });
   }
 
   async update(actor: User, id: string, dto: UpdateSongDto): Promise<SongDto> {
-    await this.findActive(id);
+    const current = await this.findActive(id);
+    const searchText = buildSearchText(
+      dto.title ?? current.title,
+      dto.author !== undefined ? dto.author : current.author,
+      dto.content ?? current.content,
+    );
     return this.prisma.$transaction(async (tx) => {
-      const song = await tx.song.update({ where: { id }, data: dto });
+      const song = await tx.song.update({ where: { id }, data: { ...dto, searchText } });
       await this.audit.log(actor.id, 'song.update', `song:${id}`, tx);
       return SongDto.fromSong(song);
     });

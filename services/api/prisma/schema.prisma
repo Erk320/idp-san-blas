@@ -61,6 +61,8 @@ model Song {
   bpm           Int?
   timeSignature String?   @map("time_signature")
   content       String // ChordPro
+  // Título, autor y letra sin acordes, en minúsculas y sin tildes (búsqueda)
+  searchText    String    @default("") @map("search_text")
   tags          String[]  @default([])
   referenceUrl  String?   @map("reference_url")
   createdById   String?   @map("created_by") @db.Uuid
