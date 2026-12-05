@@ -34,6 +34,7 @@ Requiere Flutter 3 stable.
 ```bash
 cd apps/mobile
 flutter create --platforms=android --org com.idpsanblas --project-name idp_san_blas .
+bash tool/configure_android.sh
 flutter pub get
 flutter run
 ```

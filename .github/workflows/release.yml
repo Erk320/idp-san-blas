@@ -28,6 +28,8 @@ jobs:
           cache: true
       - name: Generar plataforma Android
         run: flutter create --platforms=android --org com.idpsanblas --project-name idp_san_blas .
+      - name: Configurar Android (Internet, nombre, notch)
+        run: bash tool/configure_android.sh
       - run: flutter pub get
       - run: flutter test
 

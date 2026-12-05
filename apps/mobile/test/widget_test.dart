@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:idp_san_blas/app.dart';
+
+import 'support/fakes.dart';
 
 void main() {
-  testWidgets('la app arranca con las 5 pestañas y navega entre ellas', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: IdpApp()));
-    await tester.pumpAndSettle();
+  testWidgets('con sesión guardada arranca en Inicio con las 5 pestañas', (tester) async {
+    await pumpApp(tester, FakeAuthRepository(signedInAs: testUser));
 
     for (final label in ['Inicio', 'Setlists', 'Calendario', 'Comunicados', 'Perfil']) {
       expect(find.widgetWithText(NavigationDestination, label), findsOneWidget);

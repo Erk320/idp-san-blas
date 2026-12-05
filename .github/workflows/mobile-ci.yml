@@ -26,6 +26,8 @@ jobs:
       # Mientras android/ no esté versionado, se genera aquí (no sobrescribe archivos existentes).
       - name: Generar plataforma Android
         run: flutter create --platforms=android --org com.idpsanblas --project-name idp_san_blas .
+      - name: Configurar Android (Internet, nombre, notch)
+        run: bash tool/configure_android.sh
       - run: flutter pub get
       - name: flutter analyze
         run: |
