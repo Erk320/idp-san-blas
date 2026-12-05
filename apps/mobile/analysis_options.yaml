@@ -1,5 +1,12 @@
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  errors:
+    # Flutter stable (> 3.47) depreca package:flutter/material.dart en favor de
+    # package:material_ui. Se migrará cuando go_router y demás dependencias lo hagan
+    # (ver docs/QUESTIONS.md #3).
+    deprecated_member_use: ignore
+
 linter:
   rules:
     prefer_const_constructors: true
