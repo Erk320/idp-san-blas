@@ -45,7 +45,7 @@ void main() {
 
     await tester.enterText(fieldByKey('register_username'), 'Con Espacio');
     await tester.enterText(fieldByKey('register_password'), 'corta');
-    await tapOn(tester, find.text('Crear cuenta').last);
+    await tapOn(tester, find.widgetWithText(FilledButton, 'Crear cuenta'));
     expect(find.textContaining('De 3 a 30 caracteres'), findsOneWidget);
     expect(find.text('Escribe tu nombre.'), findsOneWidget);
     expect(find.text('Mínimo 8 caracteres.'), findsOneWidget);
@@ -56,11 +56,11 @@ void main() {
     await tester.enterText(fieldByKey('register_display_name'), 'Luis');
     await tester.enterText(fieldByKey('register_password'), 'clave-segura-123');
     await tester.enterText(fieldByKey('register_confirm'), 'otra-clave-123');
-    await tapOn(tester, find.text('Crear cuenta').last);
+    await tapOn(tester, find.widgetWithText(FilledButton, 'Crear cuenta'));
     expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
 
     await tester.enterText(fieldByKey('register_confirm'), 'clave-segura-123');
-    await tapOn(tester, find.text('Crear cuenta').last);
+    await tapOn(tester, find.widgetWithText(FilledButton, 'Crear cuenta'));
 
     expect(repo.calls, contains('register:luis.bateria:drums_orange'));
     expect(find.byType(NavigationBar), findsOneWidget);

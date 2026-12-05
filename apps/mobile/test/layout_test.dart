@@ -35,7 +35,11 @@ void main() {
 
         await tapOn(tester, find.text('¿No tienes cuenta? Regístrate'));
         expect(find.text('Elige tu avatar'), findsOneWidget);
-        _expectBelowNotch(tester, find.byType(AppBar), device);
+        _expectBelowNotch(
+          tester,
+          find.descendant(of: find.byType(AppBar), matching: find.text('Crear cuenta')),
+          device,
+        );
       });
 
       testWidgets('Inicio y Perfil sin recortes', (tester) async {

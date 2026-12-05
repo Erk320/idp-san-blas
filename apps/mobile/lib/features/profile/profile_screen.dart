@@ -26,8 +26,11 @@ class ProfileScreen extends ConsumerWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
+            // Lista corta: columna desplazable (no perezosa) para que todo exista al hacer scroll.
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _Header(user: user),
                 const SizedBox(height: 16),
@@ -104,6 +107,7 @@ class ProfileScreen extends ConsumerWidget {
                   onPressed: () => _logout(context, ref),
                 ),
               ],
+              ),
             ),
           ),
         ),
