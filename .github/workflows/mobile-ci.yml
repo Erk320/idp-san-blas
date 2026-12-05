@@ -16,8 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -29,7 +29,14 @@ jobs:
       - name: Generar plataforma Android
         run: flutter create --platforms=android --org com.idpsanblas --project-name idp_san_blas .
       - run: flutter pub get
-      - run: flutter analyze
+      - name: flutter analyze
+        run: |
+          if ! flutter analyze > analyze.txt 2>&1; then
+            cat analyze.txt
+            # Publica cada problema como anotación visible en el resumen del workflow.
+            grep -E '^\s*(info|warning|error) ' analyze.txt | sed -E 's/^\s*/::error::/' || true
+            exit 1
+          fi
       - run: flutter test
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
