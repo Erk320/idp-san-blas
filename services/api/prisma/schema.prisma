@@ -1,0 +1,186 @@
+// Modelo de datos de idp San Blas (docs/PLAN.md, sección 4).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  user
+  admin
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum SetlistSource {
+  manual
+  calendar
+}
+
+enum CommentTarget {
+  song
+  setlist
+  day
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  username     String     @unique
+  displayName  String     @map("display_name")
+  passwordHash String     @map("password_hash")
+  avatarKey    String     @default("note_blue") @map("avatar_key")
+  role         Role       @default(user)
+  status       UserStatus @default(active)
+  tokenVersion Int        @default(0) @map("token_version")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  deletedAt    DateTime?  @map("deleted_at")
+
+  songs             Song[]
+  setlists          Setlist[]
+  calendarEvents    CalendarEvent[]
+  comments          Comment[]
+  announcements     Announcement[]
+  announcementReads AnnouncementRead[]
+  auditLogs         AuditLog[]
+
+  @@map("users")
+}
+
+model Song {
+  id            String    @id @default(uuid()) @db.Uuid
+  title         String
+  author        String?
+  originalKey   String    @map("original_key")
+  bpm           Int?
+  timeSignature String?   @map("time_signature")
+  content       String // ChordPro
+  tags          String[]  @default([])
+  referenceUrl  String?   @map("reference_url")
+  createdById   String?   @map("created_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  createdBy User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  items     SetlistItem[]
+
+  @@index([title])
+  @@index([updatedAt])
+  @@map("songs")
+}
+
+model Setlist {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String
+  source      SetlistSource @default(manual)
+  createdById String?       @map("created_by") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  createdBy User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  items     SetlistItem[]
+  events    CalendarEvent[]
+
+  @@map("setlists")
+}
+
+model SetlistItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  setlistId   String  @map("setlist_id") @db.Uuid
+  songId      String  @map("song_id") @db.Uuid
+  position    Int
+  keyOverride String? @map("key_override")
+  note        String?
+
+  setlist Setlist @relation(fields: [setlistId], references: [id], onDelete: Cascade)
+  song    Song    @relation(fields: [songId], references: [id], onDelete: Restrict)
+
+  @@unique([setlistId, position])
+  @@map("setlist_items")
+}
+
+model CalendarEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  date        DateTime @db.Date
+  title       String
+  setlistId   String?  @map("setlist_id") @db.Uuid
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  setlist   Setlist? @relation(fields: [setlistId], references: [id], onDelete: SetNull)
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([date])
+  @@map("calendar_events")
+}
+
+model Comment {
+  id         String        @id @default(uuid()) @db.Uuid
+  targetType CommentTarget @map("target_type")
+  // uuid de alabanza/setlist, o fecha AAAA-MM-DD para el chat de un día
+  targetId   String        @map("target_id")
+  userId     String        @map("user_id") @db.Uuid
+  body       String
+  createdAt  DateTime      @default(now()) @map("created_at")
+  editedAt   DateTime?     @map("edited_at")
+  deletedAt  DateTime?     @map("deleted_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([targetType, targetId, createdAt])
+  @@map("comments")
+}
+
+model Announcement {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  pinned      Boolean  @default(false)
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  createdBy User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  reads     AnnouncementRead[]
+
+  @@map("announcements")
+}
+
+model AnnouncementRead {
+  userId         String   @map("user_id") @db.Uuid
+  announcementId String   @map("announcement_id") @db.Uuid
+  readAt         DateTime @default(now()) @map("read_at")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@id([userId, announcementId])
+  @@map("announcement_reads")
+}
+
+model AppSetting {
+  key   String @id
+  value String
+
+  @@map("app_settings")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String
+  target    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("audit_log")
+}

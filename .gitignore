@@ -1,0 +1,37 @@
+# Node / API
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+
+# Flutter / Dart
+apps/mobile/.dart_tool/
+apps/mobile/build/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/.packages
+apps/mobile/pubspec.lock.bak
+apps/mobile/*.iml
+apps/mobile/.idea/
+# android/ se genera en CI con `flutter create` hasta que se instale Flutter localmente
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/web/
+apps/mobile/linux/
+apps/mobile/macos/
+apps/mobile/windows/
+
+# Firmas y secretos
+*.jks
+*.keystore
+key.properties
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
