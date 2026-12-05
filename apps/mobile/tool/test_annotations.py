@@ -23,6 +23,8 @@ def main(path: str) -> int:
             kind = ev.get('type')
             if kind == 'testStart':
                 names[ev['test']['id']] = ev['test']['name']
+            elif kind == 'print' and ev.get('testID') is not None:
+                errors.setdefault(ev['testID'], []).append(ev['message'])
             elif kind == 'error':
                 errors.setdefault(ev['testID'], []).append(ev['error'])
             elif kind == 'testDone' and not ev.get('hidden'):
