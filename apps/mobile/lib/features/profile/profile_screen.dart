@@ -195,6 +195,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _elevate(BuildContext context, WidgetRef ref) async {
+    var mustChange = false;
     final ok = await showFormDialog(
       context,
       title: 'Convertirme en administrador',
@@ -211,10 +212,11 @@ class ProfileScreen extends ConsumerWidget {
           validator: (v) => validateRequired(v, 'Escribe la Master Password.'),
         ),
       ],
-      onSubmit: (v) => _auth(ref).elevate(v[0]),
+      onSubmit: (v) async => mustChange = await _auth(ref).elevate(v[0]),
     );
-    // Si hay que cambiar la Master Password, el router lleva a esa pantalla automáticamente.
-    if (ok && context.mounted) _snack(context, 'Ahora eres administrador.');
+    // Si hay que cambiar la Master Password, el router lleva a esa pantalla (que ya lo
+    // explica); un aviso ahí taparía el botón Guardar.
+    if (ok && !mustChange && context.mounted) _snack(context, 'Ahora eres administrador.');
   }
 
   Future<void> _pickTheme(BuildContext context, WidgetRef ref, ThemeMode current) async {
