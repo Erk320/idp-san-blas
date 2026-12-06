@@ -608,17 +608,405 @@ class PersonalKeysCompanion extends UpdateCompanion<PersonalKey> {
   }
 }
 
+class $OutboxCommentsTable extends OutboxComments
+    with TableInfo<$OutboxCommentsTable, OutboxComment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxCommentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _clientIdMeta =
+      const VerificationMeta('clientId');
+  @override
+  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
+      'client_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+      'user_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _targetTypeMeta =
+      const VerificationMeta('targetType');
+  @override
+  late final GeneratedColumn<String> targetType = GeneratedColumn<String>(
+      'target_type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _targetIdMeta =
+      const VerificationMeta('targetId');
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+      'target_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+      'body', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _errorMeta = const VerificationMeta('error');
+  @override
+  late final GeneratedColumn<String> error = GeneratedColumn<String>(
+      'error', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [clientId, userId, targetType, targetId, body, createdAt, error];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox_comments';
+  @override
+  VerificationContext validateIntegrity(Insertable<OutboxComment> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('client_id')) {
+      context.handle(_clientIdMeta,
+          clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta));
+    } else if (isInserting) {
+      context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(_userIdMeta,
+          userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta));
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('target_type')) {
+      context.handle(
+          _targetTypeMeta,
+          targetType.isAcceptableOrUnknown(
+              data['target_type']!, _targetTypeMeta));
+    } else if (isInserting) {
+      context.missing(_targetTypeMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(_targetIdMeta,
+          targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta));
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+          _bodyMeta, body.isAcceptableOrUnknown(data['body']!, _bodyMeta));
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    if (data.containsKey('error')) {
+      context.handle(
+          _errorMeta, error.isAcceptableOrUnknown(data['error']!, _errorMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {clientId};
+  @override
+  OutboxComment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxComment(
+      clientId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}client_id'])!,
+      userId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_id'])!,
+      targetType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}target_type'])!,
+      targetId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}target_id'])!,
+      body: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}body'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      error: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}error']),
+    );
+  }
+
+  @override
+  $OutboxCommentsTable createAlias(String alias) {
+    return $OutboxCommentsTable(attachedDatabase, alias);
+  }
+}
+
+class OutboxComment extends DataClass implements Insertable<OutboxComment> {
+  final String clientId;
+  final String userId;
+  final String targetType;
+  final String targetId;
+  final String body;
+  final DateTime createdAt;
+
+  /// Mensaje si la API lo rechazó (no por falta de señal): ya no se reintenta solo.
+  final String? error;
+  const OutboxComment(
+      {required this.clientId,
+      required this.userId,
+      required this.targetType,
+      required this.targetId,
+      required this.body,
+      required this.createdAt,
+      this.error});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['client_id'] = Variable<String>(clientId);
+    map['user_id'] = Variable<String>(userId);
+    map['target_type'] = Variable<String>(targetType);
+    map['target_id'] = Variable<String>(targetId);
+    map['body'] = Variable<String>(body);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || error != null) {
+      map['error'] = Variable<String>(error);
+    }
+    return map;
+  }
+
+  OutboxCommentsCompanion toCompanion(bool nullToAbsent) {
+    return OutboxCommentsCompanion(
+      clientId: Value(clientId),
+      userId: Value(userId),
+      targetType: Value(targetType),
+      targetId: Value(targetId),
+      body: Value(body),
+      createdAt: Value(createdAt),
+      error:
+          error == null && nullToAbsent ? const Value.absent() : Value(error),
+    );
+  }
+
+  factory OutboxComment.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxComment(
+      clientId: serializer.fromJson<String>(json['clientId']),
+      userId: serializer.fromJson<String>(json['userId']),
+      targetType: serializer.fromJson<String>(json['targetType']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+      body: serializer.fromJson<String>(json['body']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      error: serializer.fromJson<String?>(json['error']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'clientId': serializer.toJson<String>(clientId),
+      'userId': serializer.toJson<String>(userId),
+      'targetType': serializer.toJson<String>(targetType),
+      'targetId': serializer.toJson<String>(targetId),
+      'body': serializer.toJson<String>(body),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'error': serializer.toJson<String?>(error),
+    };
+  }
+
+  OutboxComment copyWith(
+          {String? clientId,
+          String? userId,
+          String? targetType,
+          String? targetId,
+          String? body,
+          DateTime? createdAt,
+          Value<String?> error = const Value.absent()}) =>
+      OutboxComment(
+        clientId: clientId ?? this.clientId,
+        userId: userId ?? this.userId,
+        targetType: targetType ?? this.targetType,
+        targetId: targetId ?? this.targetId,
+        body: body ?? this.body,
+        createdAt: createdAt ?? this.createdAt,
+        error: error.present ? error.value : this.error,
+      );
+  OutboxComment copyWithCompanion(OutboxCommentsCompanion data) {
+    return OutboxComment(
+      clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      targetType:
+          data.targetType.present ? data.targetType.value : this.targetType,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      body: data.body.present ? data.body.value : this.body,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      error: data.error.present ? data.error.value : this.error,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxComment(')
+          ..write('clientId: $clientId, ')
+          ..write('userId: $userId, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('error: $error')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      clientId, userId, targetType, targetId, body, createdAt, error);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxComment &&
+          other.clientId == this.clientId &&
+          other.userId == this.userId &&
+          other.targetType == this.targetType &&
+          other.targetId == this.targetId &&
+          other.body == this.body &&
+          other.createdAt == this.createdAt &&
+          other.error == this.error);
+}
+
+class OutboxCommentsCompanion extends UpdateCompanion<OutboxComment> {
+  final Value<String> clientId;
+  final Value<String> userId;
+  final Value<String> targetType;
+  final Value<String> targetId;
+  final Value<String> body;
+  final Value<DateTime> createdAt;
+  final Value<String?> error;
+  final Value<int> rowid;
+  const OutboxCommentsCompanion({
+    this.clientId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.targetType = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.error = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OutboxCommentsCompanion.insert({
+    required String clientId,
+    required String userId,
+    required String targetType,
+    required String targetId,
+    required String body,
+    this.createdAt = const Value.absent(),
+    this.error = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : clientId = Value(clientId),
+        userId = Value(userId),
+        targetType = Value(targetType),
+        targetId = Value(targetId),
+        body = Value(body);
+  static Insertable<OutboxComment> custom({
+    Expression<String>? clientId,
+    Expression<String>? userId,
+    Expression<String>? targetType,
+    Expression<String>? targetId,
+    Expression<String>? body,
+    Expression<DateTime>? createdAt,
+    Expression<String>? error,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (clientId != null) 'client_id': clientId,
+      if (userId != null) 'user_id': userId,
+      if (targetType != null) 'target_type': targetType,
+      if (targetId != null) 'target_id': targetId,
+      if (body != null) 'body': body,
+      if (createdAt != null) 'created_at': createdAt,
+      if (error != null) 'error': error,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OutboxCommentsCompanion copyWith(
+      {Value<String>? clientId,
+      Value<String>? userId,
+      Value<String>? targetType,
+      Value<String>? targetId,
+      Value<String>? body,
+      Value<DateTime>? createdAt,
+      Value<String?>? error,
+      Value<int>? rowid}) {
+    return OutboxCommentsCompanion(
+      clientId: clientId ?? this.clientId,
+      userId: userId ?? this.userId,
+      targetType: targetType ?? this.targetType,
+      targetId: targetId ?? this.targetId,
+      body: body ?? this.body,
+      createdAt: createdAt ?? this.createdAt,
+      error: error ?? this.error,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (clientId.present) {
+      map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (targetType.present) {
+      map['target_type'] = Variable<String>(targetType.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (error.present) {
+      map['error'] = Variable<String>(error.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxCommentsCompanion(')
+          ..write('clientId: $clientId, ')
+          ..write('userId: $userId, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('error: $error, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
   late final $LocalNotesTable localNotes = $LocalNotesTable(this);
   late final $PersonalKeysTable personalKeys = $PersonalKeysTable(this);
+  late final $OutboxCommentsTable outboxComments = $OutboxCommentsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [localNotes, personalKeys];
+      [localNotes, personalKeys, outboxComments];
 }
 
 typedef $$LocalNotesTableCreateCompanionBuilder = LocalNotesCompanion Function({
@@ -961,6 +1349,214 @@ typedef $$PersonalKeysTableProcessedTableManager = ProcessedTableManager<
     ),
     PersonalKey,
     PrefetchHooks Function()>;
+typedef $$OutboxCommentsTableCreateCompanionBuilder = OutboxCommentsCompanion
+    Function({
+  required String clientId,
+  required String userId,
+  required String targetType,
+  required String targetId,
+  required String body,
+  Value<DateTime> createdAt,
+  Value<String?> error,
+  Value<int> rowid,
+});
+typedef $$OutboxCommentsTableUpdateCompanionBuilder = OutboxCommentsCompanion
+    Function({
+  Value<String> clientId,
+  Value<String> userId,
+  Value<String> targetType,
+  Value<String> targetId,
+  Value<String> body,
+  Value<DateTime> createdAt,
+  Value<String?> error,
+  Value<int> rowid,
+});
+
+class $$OutboxCommentsTableFilterComposer
+    extends Composer<_$LocalDatabase, $OutboxCommentsTable> {
+  $$OutboxCommentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get clientId => $composableBuilder(
+      column: $table.clientId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get userId => $composableBuilder(
+      column: $table.userId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get targetType => $composableBuilder(
+      column: $table.targetType, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get targetId => $composableBuilder(
+      column: $table.targetId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get body => $composableBuilder(
+      column: $table.body, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get error => $composableBuilder(
+      column: $table.error, builder: (column) => ColumnFilters(column));
+}
+
+class $$OutboxCommentsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $OutboxCommentsTable> {
+  $$OutboxCommentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get clientId => $composableBuilder(
+      column: $table.clientId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+      column: $table.userId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get targetType => $composableBuilder(
+      column: $table.targetType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get targetId => $composableBuilder(
+      column: $table.targetId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get body => $composableBuilder(
+      column: $table.body, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get error => $composableBuilder(
+      column: $table.error, builder: (column) => ColumnOrderings(column));
+}
+
+class $$OutboxCommentsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $OutboxCommentsTable> {
+  $$OutboxCommentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get targetType => $composableBuilder(
+      column: $table.targetType, builder: (column) => column);
+
+  GeneratedColumn<String> get targetId =>
+      $composableBuilder(column: $table.targetId, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get error =>
+      $composableBuilder(column: $table.error, builder: (column) => column);
+}
+
+class $$OutboxCommentsTableTableManager extends RootTableManager<
+    _$LocalDatabase,
+    $OutboxCommentsTable,
+    OutboxComment,
+    $$OutboxCommentsTableFilterComposer,
+    $$OutboxCommentsTableOrderingComposer,
+    $$OutboxCommentsTableAnnotationComposer,
+    $$OutboxCommentsTableCreateCompanionBuilder,
+    $$OutboxCommentsTableUpdateCompanionBuilder,
+    (
+      OutboxComment,
+      BaseReferences<_$LocalDatabase, $OutboxCommentsTable, OutboxComment>
+    ),
+    OutboxComment,
+    PrefetchHooks Function()> {
+  $$OutboxCommentsTableTableManager(
+      _$LocalDatabase db, $OutboxCommentsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxCommentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutboxCommentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutboxCommentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> clientId = const Value.absent(),
+            Value<String> userId = const Value.absent(),
+            Value<String> targetType = const Value.absent(),
+            Value<String> targetId = const Value.absent(),
+            Value<String> body = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> error = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              OutboxCommentsCompanion(
+            clientId: clientId,
+            userId: userId,
+            targetType: targetType,
+            targetId: targetId,
+            body: body,
+            createdAt: createdAt,
+            error: error,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String clientId,
+            required String userId,
+            required String targetType,
+            required String targetId,
+            required String body,
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<String?> error = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              OutboxCommentsCompanion.insert(
+            clientId: clientId,
+            userId: userId,
+            targetType: targetType,
+            targetId: targetId,
+            body: body,
+            createdAt: createdAt,
+            error: error,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$OutboxCommentsTable, OutboxComment>(table),
+                    BaseReferences<_$LocalDatabase, $OutboxCommentsTable,
+                        OutboxComment>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$OutboxCommentsTableProcessedTableManager = ProcessedTableManager<
+    _$LocalDatabase,
+    $OutboxCommentsTable,
+    OutboxComment,
+    $$OutboxCommentsTableFilterComposer,
+    $$OutboxCommentsTableOrderingComposer,
+    $$OutboxCommentsTableAnnotationComposer,
+    $$OutboxCommentsTableCreateCompanionBuilder,
+    $$OutboxCommentsTableUpdateCompanionBuilder,
+    (
+      OutboxComment,
+      BaseReferences<_$LocalDatabase, $OutboxCommentsTable, OutboxComment>
+    ),
+    OutboxComment,
+    PrefetchHooks Function()>;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -969,4 +1565,6 @@ class $LocalDatabaseManager {
       $$LocalNotesTableTableManager(_db, _db.localNotes);
   $$PersonalKeysTableTableManager get personalKeys =>
       $$PersonalKeysTableTableManager(_db, _db.personalKeys);
+  $$OutboxCommentsTableTableManager get outboxComments =>
+      $$OutboxCommentsTableTableManager(_db, _db.outboxComments);
 }

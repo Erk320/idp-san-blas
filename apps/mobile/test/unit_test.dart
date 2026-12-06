@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idp_san_blas/core/avatars.dart';
 import 'package:idp_san_blas/core/router.dart';
@@ -8,15 +10,21 @@ import 'support/fakes.dart';
 
 void main() {
   group('avatares', () {
-    test('24 claves, iguales a las de la API', () {
+    test('27 claves (con violín), iguales a las de la API', () {
       // Mismo orden y contenido que services/api/src/common/avatars.ts.
-      const icons = ['guitar', 'piano', 'mic', 'drums', 'bass', 'dove', 'cross', 'note'];
+      const icons = ['guitar', 'piano', 'mic', 'drums', 'bass', 'violin', 'dove', 'cross', 'note'];
       const colors = ['blue', 'green', 'orange'];
       expect(avatarKeys, [
         for (final i in icons)
           for (final c in colors) '${i}_$c',
       ]);
       expect(avatarKeys, contains(defaultAvatarKey));
+      expect(avatarKeys, hasLength(27));
+      // Cada ícono tiene su dibujo en assets/avatars.
+      for (final i in icons) {
+        expect(File('assets/avatars/$i.svg').existsSync(), isTrue, reason: i);
+      }
+      expect(avatarSpec('violin_green').label, 'Violín verde');
     });
 
     test('clave desconocida usa el avatar por defecto', () {

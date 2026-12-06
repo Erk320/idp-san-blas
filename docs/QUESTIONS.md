@@ -12,7 +12,7 @@
 | 8 | ¿Set de avatares? | 8 íconos (guitar, piano, mic, drums, bass, dove, cross, note) × 3 colores (blue, green, orange) = 24 claves `icono_color`. Ver `services/api/src/common/avatars.ts`. |
 | 9 | ¿Filtro por tono en `GET /songs`? | Se agregó `key=` (tono original), porque Inicio filtra por etiqueta y tono. |
 | 10 | ¿URL de la API en la app? | Por defecto `https://idp-san-blas-api.onrender.com/api/v1`; se cambia al compilar con `--dart-define=API_BASE_URL=...`. |
-| 11 | ¿Íconos de los avatares? | Provisionales con íconos de Material (Batería = disco, Bajo = ecualizador, Paloma = pájaro, Cruz = iglesia). **Decisión del usuario:** se mantienen hasta la Fase 5, donde se reemplazan por dibujos propios de instrumentos y se agrega el violín del plan. El saxofón queda fuera (no está en el plan). Las claves existentes no cambian. |
+| 11 | ¿Íconos de los avatares? | **Hecho en la Fase 5:** dibujos propios (SVG en la app) de guitarra, piano, micrófono, batería, bajo y violín, más paloma, cruz y nota: 9 × 3 colores = 27 avatares (el plan dice "unos 24"). El saxofón queda fuera. Las claves existentes no cambian. |
 | 12 | ¿Qué pasa si la app abre sin señal? | Entra con el último usuario guardado; las acciones que necesitan servidor muestran "No se pudo conectar…". La caché de datos llega en la Fase 7. |
 | 13 | ¿Cómo se busca por fragmento de letra? | La API guarda `search_text` (título, autor y letra sin acordes, sin tildes, en minúsculas) y busca por subcadena. "corazon" encuentra "cora[C]zón". |
 | 14 | ¿El tono personal es relativo a qué? | Semitonos por usuario y alabanza, en el teléfono, que se suman al tono base: el original en la biblioteca o el asignado en el setlist. Ej.: asignado A, ajuste +1 → "Tono: Bb (asignado A, +1; original G)". |
@@ -29,3 +29,13 @@
 | 25 | ¿Modo presentación y modo escenario? | Fase 4: deslizar entre las alabanzas del setlist con su tono. Pantalla siempre encendida, horizontal y auto-scroll quedan para el modo escenario (Fase 7). |
 | 26 | ¿Vista de dos paneles en tablet? | Queda para la Fase 7 (pulido); por ahora las pantallas se adaptan al ancho sin desbordes. |
 | 27 | ¿Comentarios del setlist y del día? | Fase 5 (chats en tiempo real). |
+| 28 | ¿Dónde están los chats? | Alabanza: pestaña "Chat" (entre la letra y "Mis notas"). Setlist: botón 💬 en la barra superior. Día: "Comentarios del día" en la hoja del día. Setlist y día abren el chat a pantalla completa para dejar lugar al teclado. |
+| 29 | ¿Cómo se borran los comentarios? | Borrado suave: desaparecen para todos. El autor edita y borra los suyos; el admin borra cualquiera y queda en la auditoría. Sin papelera de comentarios. |
+| 30 | ¿Comentarios de una alabanza en la papelera? | Se pueden leer, pero no se agregan nuevos. |
+| 31 | ¿Paginación de los chats? | 30 por página, del más nuevo al más antiguo; "Ver mensajes anteriores" carga la siguiente. |
+| 32 | ¿Qué pasa con los eventos en vivo mientras el teléfono está desconectado? | Se pierden (un solo servidor, sin historial de eventos), pero al reconectar se recargan las conversaciones abiertas y el conteo de no leídos. Mientras no hay conexión en vivo, los chats abiertos se recargan cada 30 s. |
+| 33 | ¿Comentarios rechazados por la API desde el outbox? | Solo se reintentan solos los fallos de red. Si la API los rechaza (p. ej. la alabanza se quitó) quedan marcados con el motivo y opciones Reintentar / Descartar. |
+| 34 | ¿Editar o borrar comunicados? | No está en el plan: por ahora solo publicar (con "fijado"). Se puede sumar en la Fase 6 (administración). La lista muestra los últimos 100. |
+| 35 | ¿Cuándo se marca un comunicado como leído? | Al abrirlo (tocar la tarjeta) o con "Marcar todo como leído". El autor lo tiene leído al publicarlo. El conteo llega en vivo y además se consulta cada minuto. |
+| 36 | ¿Notificaciones push (FCM)? | Opcionales en el plan: no se incluyen en esta fase. |
+| 37 | ¿El stream sigue si vence el token de acceso? | Sí: la sesión se valida al conectar. Cortar el stream de una cuenta deshabilitada queda para la Fase 6. |

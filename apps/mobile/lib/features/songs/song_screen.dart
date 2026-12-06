@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
 import '../auth/auth_controller.dart';
+import '../comments/comment_thread.dart';
+import '../comments/data/comment.dart';
 import 'data/song.dart';
 import 'song_notes_tab.dart';
 import 'songs_providers.dart';
@@ -87,7 +89,7 @@ class _SongView extends ConsumerWidget {
     final isAdmin = ref.watch(currentUserProvider)?.isAdmin ?? false;
     final settings = ref.watch(songViewSettingsProvider);
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(song.title, overflow: TextOverflow.ellipsis),
@@ -115,11 +117,17 @@ class _SongView extends ConsumerWidget {
                 ],
               ),
           ],
-          bottom: const TabBar(tabs: [Tab(text: 'Alabanza'), Tab(text: 'Mis notas')]),
+          bottom: const TabBar(
+            tabs: [Tab(text: 'Alabanza'), Tab(text: 'Chat'), Tab(text: 'Mis notas')],
+          ),
         ),
         body: TabBarView(
           children: [
             SongSheetView(song: song),
+            CommentThread(
+              target: CommentTarget.song(song.id),
+              emptyText: 'Aún no hay comentarios. Pregunta o comenta algo de esta alabanza.',
+            ),
             SongNotesTab(songId: song.id),
           ],
         ),

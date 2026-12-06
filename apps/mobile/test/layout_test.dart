@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:idp_san_blas/features/announcements/data/announcement.dart';
+import 'package:idp_san_blas/features/comments/data/comment.dart';
+
 import 'support/fakes.dart';
 
 /// Matriz mínima del plan (sección 6), con letra del sistema a 1.3×.
@@ -96,8 +99,62 @@ void main() {
         await tapOn(tester, find.byKey(const Key('assign_setlist')));
         expect(find.byKey(const Key('assign_submit')), findsOneWidget);
       });
+
+      testWidgets('chats y comunicados sin recortes, también con el teclado abierto',
+          (tester) async {
+        configure(tester, device);
+        final repo = FakeCommunicationRepository(announcements: [
+          Announcement(
+            id: 'a1',
+            title: 'Ensayo general antes del culto especial de Navidad con todo el equipo',
+            body: 'Llegar 30 minutos antes. ' * 6,
+            pinned: true,
+            createdAt: DateTime(2026, 12, 9, 10),
+            authorName: 'Pastor Juan',
+            authorAvatarKey: 'dove_blue',
+          ),
+        ]);
+        for (var i = 0; i < 12; i++) {
+          repo.seed(const CommentTarget.setlist('sl1'), 'Comentario largo número $i. ' * 4);
+        }
+        await pumpApp(tester, FakeAuthRepository(signedInAs: testAdmin), communication: repo);
+
+        await tapOn(tester, find.widgetWithText(NavigationDestination, 'Setlists'));
+        await tapOn(tester, find.text('Culto dom 13 dic'));
+        await tapOn(tester, find.byKey(const Key('setlist_chat')));
+        _expectBelowNotch(tester, find.byKey(const Key('chat_subject')), device);
+        _expectInputAbove(tester, device, keyboard: 0);
+
+        // Teclado abierto: la barra para escribir sube sobre el teclado.
+        const keyboard = 320.0;
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard * device.ratio);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+        _expectInputAbove(tester, device, keyboard: keyboard);
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+
+        await tapOn(tester, find.byType(BackButton));
+        await tapOn(tester, find.widgetWithText(NavigationDestination, 'Comunicados'));
+        expect(find.byKey(const Key('unread_badge')), findsOneWidget);
+        await tapOn(tester, find.textContaining('Ensayo general'));
+        await tapOn(tester, find.byKey(const Key('add_announcement')));
+        _expectBelowNotch(tester, find.text('Nuevo comunicado'), device);
+        await tester.scrollUntilVisible(find.byKey(const Key('announcement_publish')), 150,
+            scrollable: find.byType(Scrollable).last);
+        await tester.pumpAndSettle();
+      });
     });
   }
+}
+
+/// La barra para escribir queda sobre la barra de gestos o sobre el teclado.
+void _expectInputAbove(WidgetTester tester, Device d, {required double keyboard}) {
+  final screenHeight = d.size.height / d.ratio;
+  final limit = keyboard > 0 ? screenHeight - keyboard : screenHeight - _logical(d.padding.bottom, d);
+  expect(tester.getRect(find.byKey(const Key('comment_send'))).bottom,
+      lessThanOrEqualTo(limit + 0.5),
+      reason: 'el botón Enviar debe quedar visible');
 }
 
 /// Aplica tamaño, densidad, notch y letra 1.3×; se restablece al terminar la prueba.

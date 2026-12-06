@@ -56,7 +56,7 @@ Notas:
 
 Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (Fase 5), modo escenario y caché sin señal (Fase 7).
 
-## Fase 4 — Setlists y calendario (en revisión)
+## Fase 4 — Setlists y calendario (completa)
 
 - [x] API Setlists: listar (con sus fechas), ver, crear (desde un día: `source = calendar`), renombrar, reemplazar alabanzas/orden/tonos/notas, duplicar a otra fecha, borrar
 - [x] API Calendario: eventos por rango (`from`/`to`, máx. un año), crear, editar (asignar o quitar setlist), borrar; fechas `AAAA-MM-DD` sin zona horaria
@@ -68,4 +68,19 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Vínculo de ida y vuelta: setlist → día del calendario → setlist
 - [x] Inicio: tarjeta "Próximo servicio" (abre el setlist o el día)
 - [x] Pruebas: e2e de la API (criterio de la fase, permisos, validaciones, duplicar, borrar) y widget (flujo del criterio, editor, calendario, tocar, matriz de pantallas)
-- [ ] Verificar en teléfonos: setlist creado desde un día aparece en Setlists con su fecha (criterio de la fase)
+- [x] Verificado en teléfonos: setlist creado desde un día aparece en Setlists con su fecha (criterio de la fase)
+- [x] Logo vectorial en el color del tema; recuperación de la Master Password con `RESET_MASTER_PASSWORD`
+
+## Fase 5 — Comunicación (en revisión)
+
+- [x] API Comentarios: `GET /comments` (paginado con cursor), `POST` (con `clientId` para reenvíos sin duplicar), `PATCH` (autor), `DELETE` (autor o admin, auditado)
+- [x] API Comunicados: lista con leído/no leído, `unread-count`, publicar (admin), marcar leído
+- [x] `GET /stream` (SSE): eventos `comment` y `announcement`, `ready` al conectar, `ping` cada 25 s
+- [x] App: chat por alabanza (pestaña Chat), por setlist y por día (pantalla completa), en vivo
+- [x] Reconexión exponencial (1 s → 30 s) y polling cada 30 s mientras no hay conexión en vivo
+- [x] Outbox sin conexión (SQLite): pendientes visibles, se envían al reconectar; rechazados con Reintentar/Descartar
+- [x] Comunicados: no leídos resaltados, se marcan al abrirlos o con "Marcar todo"; "Nuevo comunicado" (admin, con fijado)
+- [x] Ícono de Comunicados con número y pulso mientras haya no leídos
+- [x] Avatares: dibujos propios de instrumentos (guitarra, piano, micrófono, batería, bajo, violín) más paloma, cruz y nota
+- [x] Pruebas: e2e (dos clientes reciben el mismo comentario por SSE, permisos, outbox, comunicados) y widget (chat en vivo, outbox, reconexión, comunicados, matriz de pantallas con teclado abierto)
+- [ ] Verificar en teléfonos: dos teléfonos ven el mismo mensaje sin recargar (criterio de la fase)

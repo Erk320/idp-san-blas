@@ -28,7 +28,25 @@ class PersonalKeys extends Table {
   Set<Column> get primaryKey => {userId, songId};
 }
 
-@DriftDatabase(tables: [LocalNotes, PersonalKeys])
+/// Comentarios escritos sin señal (o aún sin confirmar), pendientes de enviar (PLAN §4).
+/// `clientId` viaja a la API: reenviar el mismo comentario no lo duplica.
+@DataClassName('OutboxComment')
+class OutboxComments extends Table {
+  TextColumn get clientId => text()();
+  TextColumn get userId => text()();
+  TextColumn get targetType => text()();
+  TextColumn get targetId => text()();
+  TextColumn get body => text()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Mensaje si la API lo rechazó (no por falta de señal): ya no se reintenta solo.
+  TextColumn get error => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {clientId};
+}
+
+@DriftDatabase(tables: [LocalNotes, PersonalKeys, OutboxComments])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
@@ -36,7 +54,14 @@ class LocalDatabase extends _$LocalDatabase {
   factory LocalDatabase.open() => LocalDatabase(driftDatabase(name: 'idp_san_blas'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(outboxComments);
+        },
+      );
 
   // ---- Notas locales ----
 
@@ -96,4 +121,49 @@ class LocalDatabase extends _$LocalDatabase {
       );
     }
   }
+
+  // ---- Outbox de comentarios ----
+
+  Future<void> addToOutbox({
+    required String clientId,
+    required String userId,
+    required String targetType,
+    required String targetId,
+    required String body,
+  }) =>
+      into(outboxComments).insert(OutboxCommentsCompanion.insert(
+        clientId: clientId,
+        userId: userId,
+        targetType: targetType,
+        targetId: targetId,
+        body: body,
+      ));
+
+  /// Pendientes de una conversación, del más viejo al más nuevo.
+  Stream<List<OutboxComment>> watchOutbox({
+    required String userId,
+    required String targetType,
+    required String targetId,
+  }) {
+    final query = select(outboxComments)
+      ..where((o) =>
+          o.userId.equals(userId) & o.targetType.equals(targetType) & o.targetId.equals(targetId))
+      ..orderBy([(o) => OrderingTerm.asc(o.createdAt)]);
+    return query.watch();
+  }
+
+  /// Todo lo que se puede reintentar (sin error), del más viejo al más nuevo.
+  Future<List<OutboxComment>> outboxToSend(String userId) {
+    final query = select(outboxComments)
+      ..where((o) => o.userId.equals(userId) & o.error.isNull())
+      ..orderBy([(o) => OrderingTerm.asc(o.createdAt)]);
+    return query.get();
+  }
+
+  Future<void> setOutboxError(String clientId, String? error) =>
+      (update(outboxComments)..where((o) => o.clientId.equals(clientId)))
+          .write(OutboxCommentsCompanion(error: Value(error)));
+
+  Future<void> removeFromOutbox(String clientId) =>
+      (delete(outboxComments)..where((o) => o.clientId.equals(clientId))).go();
 }

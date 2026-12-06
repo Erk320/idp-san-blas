@@ -1,0 +1,248 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/database/local_database.dart';
+import '../../core/ids.dart';
+import '../../core/network/api_exception.dart';
+import '../../core/providers.dart';
+import '../../core/realtime/realtime_controller.dart';
+import '../auth/auth_controller.dart';
+import 'data/comment.dart';
+import 'data/communication_repository.dart';
+
+final communicationRepositoryProvider = Provider<CommunicationRepository>(
+  (ref) => HttpCommunicationRepository(ref.watch(dioProvider)),
+);
+
+/// Sin conexión en vivo, las conversaciones abiertas se recargan cada 30 s (PLAN §12).
+const pollInterval = Duration(seconds: 30);
+
+class CommentThreadState {
+  const CommentThreadState({required this.items, this.nextCursor, this.loadingMore = false});
+
+  /// Del más nuevo al más antiguo.
+  final List<Comment> items;
+  final String? nextCursor;
+  final bool loadingMore;
+
+  CommentThreadState copyWith({
+    List<Comment>? items,
+    String? Function()? nextCursor,
+    bool? loadingMore,
+  }) =>
+      CommentThreadState(
+        items: items ?? this.items,
+        nextCursor: nextCursor != null ? nextCursor() : this.nextCursor,
+        loadingMore: loadingMore ?? this.loadingMore,
+      );
+}
+
+/// Inserta o reemplaza [c] manteniendo el orden del más nuevo al más antiguo.
+List<Comment> upsertComment(List<Comment> items, Comment c) {
+  final rest = [for (final i in items) if (i.id != c.id) i];
+  final at = rest.indexWhere((i) => i.createdAt.isBefore(c.createdAt));
+  return [...rest]..insert(at < 0 ? rest.length : at, c);
+}
+
+final commentThreadProvider = AsyncNotifierProvider.autoDispose
+    .family<CommentThreadController, CommentThreadState, CommentTarget>(
+  CommentThreadController.new,
+);
+
+/// Una conversación: primera página, páginas anteriores, cambios en vivo y polling de respaldo.
+class CommentThreadController
+    extends AutoDisposeFamilyAsyncNotifier<CommentThreadState, CommentTarget> {
+  Timer? _poll;
+
+  CommunicationRepository get _repo => ref.read(communicationRepositoryProvider);
+
+  @override
+  Future<CommentThreadState> build(CommentTarget target) async {
+    final sub = ref.watch(realtimeProvider.notifier).events.listen((event) {
+      if (event.type == 'ready') {
+        refresh();
+      } else if (event.type == 'comment') {
+        _apply(CommentEvent.fromJson(event.data));
+      }
+    });
+    ref.listen(realtimeProvider, (_, status) => _setPolling(status != RealtimeStatus.connected),
+        fireImmediately: true);
+    ref.onDispose(() {
+      sub.cancel();
+      _poll?.cancel();
+    });
+    final page = await _repo.comments(target);
+    return CommentThreadState(items: page.items, nextCursor: page.nextCursor);
+  }
+
+  void _setPolling(bool on) {
+    if (!on) {
+      _poll?.cancel();
+      _poll = null;
+    } else {
+      _poll ??= Timer.periodic(pollInterval, (_) {
+        refresh();
+        ref.read(outboxServiceProvider).flush();
+      });
+    }
+  }
+
+  void _apply(CommentEvent event) {
+    final current = state.valueOrNull;
+    if (current == null || event.comment.target != arg) return;
+    final items = event.action == 'deleted'
+        ? [for (final c in current.items) if (c.id != event.comment.id) c]
+        : upsertComment(current.items, event.comment);
+    state = AsyncData(current.copyWith(items: items));
+  }
+
+  /// Agrega o reemplaza un comentario (el que acaba de enviar este teléfono).
+  void upsert(Comment comment) => _apply(CommentEvent('created', comment));
+
+  /// Recarga la primera página sin perder las anteriores ya cargadas. Silenciosa si falla.
+  Future<void> refresh() async {
+    try {
+      final page = await _repo.comments(arg);
+      final current = state.valueOrNull;
+      if (current == null || current.nextCursor == null && page.nextCursor == null) {
+        state = AsyncData(CommentThreadState(items: page.items, nextCursor: page.nextCursor));
+        return;
+      }
+      final oldest = page.items.isEmpty ? null : page.items.last.createdAt;
+      final older = [
+        for (final c in current.items)
+          if (oldest != null && c.createdAt.isBefore(oldest)) c,
+      ];
+      state = AsyncData(current.copyWith(
+        items: [...page.items, ...older],
+        nextCursor: older.isEmpty ? () => page.nextCursor : null,
+      ));
+    } on ApiException {
+      // Se reintenta en el siguiente evento o ciclo de polling.
+    }
+  }
+
+  /// Carga la página siguiente (más antigua).
+  Future<void> loadMore() async {
+    final current = state.valueOrNull;
+    if (current == null || current.nextCursor == null || current.loadingMore) return;
+    state = AsyncData(current.copyWith(loadingMore: true));
+    try {
+      final page = await _repo.comments(arg, cursor: current.nextCursor);
+      final latest = state.valueOrNull ?? current;
+      var items = latest.items;
+      for (final c in page.items) {
+        items = upsertComment(items, c);
+      }
+      state = AsyncData(latest.copyWith(
+        items: items,
+        nextCursor: () => page.nextCursor,
+        loadingMore: false,
+      ));
+    } on ApiException {
+      state = AsyncData((state.valueOrNull ?? current).copyWith(loadingMore: false));
+      rethrow;
+    }
+  }
+
+  Future<void> edit(Comment comment, String body) async {
+    upsert(await _repo.updateComment(comment.id, body));
+  }
+
+  Future<void> remove(Comment comment) async {
+    await _repo.deleteComment(comment.id);
+    _apply(CommentEvent('deleted', comment));
+  }
+}
+
+/// Comentarios propios aún sin enviar de una conversación.
+final outboxEntriesProvider = StreamProvider.autoDispose
+    .family<List<OutboxComment>, CommentTarget>((ref, target) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return Stream.value(const []);
+  return ref
+      .watch(localDatabaseProvider)
+      .watchOutbox(userId: user.id, targetType: target.type, targetId: target.id);
+});
+
+final outboxServiceProvider = Provider<OutboxService>((ref) {
+  final service = OutboxService(ref);
+  final sub = ref.watch(realtimeProvider.notifier).events.listen((event) {
+    if (event.type == 'ready') service.flush();
+  });
+  ref.onDispose(sub.cancel);
+  Future.microtask(service.flush);
+  return service;
+});
+
+/// Envía comentarios a través del outbox: primero se guardan en el teléfono y se borran
+/// cuando la API los confirma. Sin señal quedan pendientes y se reenvían al reconectar.
+class OutboxService {
+  OutboxService(this._ref);
+
+  final Ref _ref;
+  var _flushing = false;
+  var _again = false;
+
+  LocalDatabase get _db => _ref.read(localDatabaseProvider);
+
+  Future<void> send(CommentTarget target, String body) async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null) return;
+    await _db.addToOutbox(
+      clientId: newUuid(),
+      userId: user.id,
+      targetType: target.type,
+      targetId: target.id,
+      body: body,
+    );
+    await flush();
+  }
+
+  Future<void> retry(String clientId) async {
+    await _db.setOutboxError(clientId, null);
+    await flush();
+  }
+
+  Future<void> discard(String clientId) => _db.removeFromOutbox(clientId);
+
+  /// Envía todo lo pendiente, en orden. Se detiene al primer fallo de red.
+  Future<void> flush() async {
+    if (_flushing) {
+      _again = true;
+      return;
+    }
+    _flushing = true;
+    try {
+      do {
+        _again = false;
+        await _flushOnce();
+      } while (_again);
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  Future<void> _flushOnce() async {
+    final user = _ref.read(currentUserProvider);
+    if (user == null) return;
+    final repo = _ref.read(communicationRepositoryProvider);
+    for (final row in await _db.outboxToSend(user.id)) {
+      try {
+        final comment = await repo.createComment(
+          CommentTarget(row.targetType, row.targetId),
+          row.body,
+          clientId: row.clientId,
+        );
+        final thread = commentThreadProvider(comment.target);
+        if (_ref.exists(thread)) _ref.read(thread.notifier).upsert(comment);
+        await _db.removeFromOutbox(row.clientId);
+      } on ApiException catch (e) {
+        // Sin señal o sesión vencida: queda pendiente y se reintenta al reconectar.
+        if (e.isNetwork || e.statusCode == 401) return;
+        await _db.setOutboxError(row.clientId, e.message);
+      }
+    }
+  }
+}

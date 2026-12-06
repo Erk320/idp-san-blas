@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/announcements/announcement_editor_screen.dart';
 import '../features/announcements/announcements_screen.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/calendar/calendar_screen.dart';
+import '../features/comments/comments_screen.dart';
+import '../features/comments/data/comment.dart';
 import '../features/home/home_screen.dart';
 import '../features/profile/master_password_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -36,13 +39,18 @@ String? authRedirect(AuthState auth, String location) {
       if (_publicRoutes.contains(location) || location == '/cargando') return '/inicio';
       // Los editores (alabanzas y setlists) son solo para administradores.
       if (!user.isAdmin && _isEditor(location)) {
-        return location.startsWith('/setlists') ? '/setlists' : '/inicio';
+        if (location.startsWith('/setlists')) return '/setlists';
+        if (location.startsWith('/comunicados')) return '/comunicados';
+        return '/inicio';
       }
       return null;
   }
 }
 
-bool _isEditor(String location) => location == '/inicio/nueva' || location.endsWith('/editar');
+bool _isEditor(String location) =>
+    location == '/inicio/nueva' ||
+    location == '/comunicados/nuevo' ||
+    location.endsWith('/editar');
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -60,6 +68,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/master-password',
         builder: (context, state) => const MasterPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/chat/:type/:id',
+        builder: (context, state) => CommentsScreen(
+          target: CommentTarget(state.pathParameters['type']!, state.pathParameters['id']!),
+          title: state.uri.queryParameters['titulo'],
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
@@ -125,6 +140,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/comunicados',
               builder: (context, state) => const AnnouncementsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'nuevo',
+                  builder: (context, state) => const AnnouncementEditorScreen(),
+                ),
+              ],
             ),
           ]),
           StatefulShellBranch(routes: [

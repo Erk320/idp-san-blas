@@ -7,6 +7,8 @@ import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
 import '../../core/widgets/form_layout.dart';
 import '../auth/auth_controller.dart';
+import '../comments/comments_screen.dart';
+import '../comments/data/comment.dart';
 import '../setlists/planning_providers.dart';
 import '../setlists/setlist_detail_screen.dart' show validateEventTitle;
 import '../setlists/setlists_screen.dart' show validateSetlistName;
@@ -69,7 +71,21 @@ class DaySheet extends ConsumerWidget {
               onPressed: () => _assign(context, ref, day),
             ),
           ],
-          // Los comentarios del día llegan en la Fase 5.
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('day_chat'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            icon: const Icon(Icons.forum_outlined),
+            label: const Text('Comentarios del día'),
+            onPressed: () {
+              final router = GoRouter.of(context);
+              Navigator.of(context).pop();
+              router.push(chatLocation(
+                CommentTarget.day(dayKey(day)),
+                _capitalize(formatDayLong(day, today: today)),
+              ));
+            },
+          ),
         ],
       ),
     );

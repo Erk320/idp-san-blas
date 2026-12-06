@@ -1,24 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-/// Avatares predefinidos: 8 íconos × 3 colores = 24 claves `icono_color`.
+/// Avatares predefinidos: 9 dibujos × 3 colores = 27 claves `icono_color`.
+/// Los dibujos están en `assets/avatars/<icono>.svg` (blancos; el círculo da el color).
 /// Mantener sincronizado con services/api/src/common/avatars.ts.
-const Map<String, IconData> avatarIcons = {
-  'guitar': Icons.audiotrack,
-  'piano': Icons.piano,
-  'mic': Icons.mic,
-  'drums': Icons.album,
-  'bass': Icons.graphic_eq,
-  'dove': Icons.flutter_dash,
-  'cross': Icons.church,
-  'note': Icons.music_note,
-};
-
 const Map<String, String> avatarIconLabels = {
   'guitar': 'Guitarra',
   'piano': 'Piano',
   'mic': 'Micrófono',
   'drums': 'Batería',
   'bass': 'Bajo',
+  'violin': 'Violín',
   'dove': 'Paloma',
   'cross': 'Cruz',
   'note': 'Nota musical',
@@ -39,13 +31,15 @@ const Map<String, String> avatarColorLabels = {
 const String defaultAvatarKey = 'note_blue';
 
 final List<String> avatarKeys = [
-  for (final icon in avatarIcons.keys)
+  for (final icon in avatarIconLabels.keys)
     for (final color in avatarColors.keys) '${icon}_$color',
 ];
 
 class AvatarSpec {
   const AvatarSpec(this.icon, this.color, this.label);
-  final IconData icon;
+
+  /// Nombre del dibujo (`guitar`, `violin`…).
+  final String icon;
   final Color color;
   final String label;
 }
@@ -55,11 +49,11 @@ AvatarSpec avatarSpec(String key) {
   final parts = key.split('_');
   final icon = parts.isNotEmpty ? parts.first : '';
   final color = parts.length > 1 ? parts[1] : '';
-  if (!avatarIcons.containsKey(icon) || !avatarColors.containsKey(color)) {
+  if (!avatarIconLabels.containsKey(icon) || !avatarColors.containsKey(color)) {
     return avatarSpec(defaultAvatarKey);
   }
   return AvatarSpec(
-    avatarIcons[icon]!,
+    icon,
     avatarColors[color]!,
     '${avatarIconLabels[icon]} ${avatarColorLabels[color]}',
   );
@@ -80,7 +74,12 @@ class AvatarView extends StatelessWidget {
       child: CircleAvatar(
         radius: size / 2,
         backgroundColor: spec.color,
-        child: Icon(spec.icon, color: Colors.white, size: size * 0.55),
+        child: SvgPicture.asset(
+          'assets/avatars/${spec.icon}.svg',
+          width: size * 0.62,
+          height: size * 0.62,
+          excludeFromSemantics: true,
+        ),
       ),
     );
   }

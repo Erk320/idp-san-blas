@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/announcements/pulsing_badge.dart';
+import '../features/comments/comments_providers.dart';
+
 /// Contenedor con la barra inferior de 5 pestañas.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Mantiene vivo el envío del outbox mientras hay sesión (reenvía al reconectar).
+    ref.watch(outboxServiceProvider);
     return Scaffold(
       body: navigationShell,
       // NavigationBar ya respeta la barra de gestos inferior (SafeArea interno).
@@ -35,8 +41,8 @@ class AppShell extends StatelessWidget {
             label: 'Calendario',
           ),
           NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign),
+            icon: AnnouncementsNavIcon(selected: false),
+            selectedIcon: AnnouncementsNavIcon(selected: true),
             label: 'Comunicados',
           ),
           NavigationDestination(

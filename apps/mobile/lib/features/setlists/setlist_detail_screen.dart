@@ -6,6 +6,8 @@ import '../../core/dates.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
 import '../auth/auth_controller.dart';
+import '../comments/comments_screen.dart';
+import '../comments/data/comment.dart';
 import 'data/setlist.dart';
 import 'planning_providers.dart';
 import 'setlists_screen.dart';
@@ -137,6 +139,13 @@ class _SetlistView extends ConsumerWidget {
       appBar: AppBar(
         title: Text(setlist.name, overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(
+            key: const Key('setlist_chat'),
+            tooltip: 'Comentarios del setlist',
+            icon: const Icon(Icons.forum_outlined),
+            onPressed: () =>
+                context.push(chatLocation(CommentTarget.setlist(setlist.id), setlist.name)),
+          ),
           if (isAdmin)
             IconButton(
               key: const Key('edit_setlist'),

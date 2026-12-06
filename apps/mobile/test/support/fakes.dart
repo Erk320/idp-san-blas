@@ -9,15 +9,20 @@ import 'package:idp_san_blas/core/database/local_database.dart';
 import 'package:idp_san_blas/core/dates.dart';
 import 'package:idp_san_blas/core/providers.dart';
 import 'package:idp_san_blas/features/auth/data/app_user.dart';
+import 'package:idp_san_blas/features/announcements/announcements_providers.dart';
 import 'package:idp_san_blas/features/auth/data/auth_repository.dart';
+import 'package:idp_san_blas/features/comments/comments_providers.dart';
+import 'package:idp_san_blas/core/realtime/realtime_controller.dart';
 import 'package:idp_san_blas/features/setlists/planning_providers.dart';
 import 'package:idp_san_blas/features/songs/data/song.dart';
 import 'package:idp_san_blas/features/songs/data/songs_repository.dart';
 import 'package:idp_san_blas/features/songs/songs_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_communication.dart';
 import 'fake_planning.dart';
 
+export 'fake_communication.dart';
 export 'fake_planning.dart';
 
 const testUser = AppUser(
@@ -256,6 +261,8 @@ Future<LocalDatabase> pumpApp(
   FakeAuthRepository repo, {
   FakeSongsRepository? songs,
   FakePlanningRepository? planning,
+  FakeCommunicationRepository? communication,
+  FakeRealtimeSource? realtime,
   LocalDatabase? database,
   Map<String, Object> prefs = const {},
 }) async {
@@ -279,6 +286,10 @@ Future<LocalDatabase> pumpApp(
         planningRepositoryProvider.overrideWithValue(planning ?? FakePlanningRepository()),
         todayProvider.overrideWithValue(testToday),
         localDatabaseProvider.overrideWithValue(db),
+        communicationRepositoryProvider
+            .overrideWithValue(communication ?? FakeCommunicationRepository()),
+        realtimeSourceProvider.overrideWithValue(realtime ?? FakeRealtimeSource()),
+        pulseAnimationsProvider.overrideWithValue(false),
       ],
       child: const IdpApp(),
     ),
