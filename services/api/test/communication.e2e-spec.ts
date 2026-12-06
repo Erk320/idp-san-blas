@@ -235,6 +235,57 @@ describe('Comentarios, comunicados y tiempo real (e2e)', () => {
     });
   });
 
+  describe('no leídos por conversación', () => {
+    it('cuenta los comentarios de otros hasta abrir el chat', async () => {
+      const id = (
+        await api.post('/api/v1/setlists').set(bearer(admin)).send({ name: 'Ensayo' }).expect(201)
+      ).body.id;
+      const unread = async (s: Session) =>
+        (
+          await api
+            .get('/api/v1/comments/unread')
+            .query({ targetType: 'setlist' })
+            .set(bearer(s))
+            .expect(200)
+        ).body.find((u: { targetId: string }) => u.targetId === id)?.count ?? 0;
+      const read = (s: Session) =>
+        api
+          .post('/api/v1/comments/read')
+          .set(bearer(s))
+          .send({ targetType: 'setlist', targetId: id })
+          .expect(204);
+
+      await post(admin, { targetType: 'setlist', targetId: id, body: 'uno' }).expect(201);
+      await post(admin, { targetType: 'setlist', targetId: id, body: 'dos' }).expect(201);
+      expect(await unread(bob)).toBe(2);
+      expect(await unread(admin)).toBe(0); // los propios no cuentan
+
+      await read(bob);
+      expect(await unread(bob)).toBe(0);
+      await read(bob); // marcar dos veces no falla
+
+      await new Promise((r) => setTimeout(r, 5));
+      const tres = await post(admin, { targetType: 'setlist', targetId: id, body: 'tres' }).expect(
+        201,
+      );
+      expect(await unread(bob)).toBe(1);
+      await api.delete(`/api/v1/comments/${tres.body.id}`).set(bearer(admin)).expect(204);
+      expect(await unread(bob)).toBe(0); // los borrados no cuentan
+
+      const bad = await api
+        .post('/api/v1/comments/read')
+        .set(bearer(bob))
+        .send({ targetType: 'setlist', targetId: randomUUID() })
+        .expect(404);
+      expect(bad.body.code).toBe('SETLIST_NO_ENCONTRADO');
+      await api
+        .get('/api/v1/comments/unread')
+        .query({ targetType: 'grupo' })
+        .set(bearer(bob))
+        .expect(400);
+    });
+  });
+
   describe('comunicados', () => {
     it('solo un admin publica', async () => {
       const res = await api

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/dates.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
+import '../announcements/pulsing_badge.dart';
 import '../auth/auth_controller.dart';
 import '../comments/comments_screen.dart';
 import '../comments/data/comment.dart';
@@ -142,7 +143,7 @@ class _SetlistView extends ConsumerWidget {
           IconButton(
             key: const Key('setlist_chat'),
             tooltip: 'Comentarios del setlist',
-            icon: const Icon(Icons.forum_outlined),
+            icon: SetlistChatIcon(setlistId: setlist.id),
             onPressed: () =>
                 context.push(chatLocation(CommentTarget.setlist(setlist.id), setlist.name)),
           ),

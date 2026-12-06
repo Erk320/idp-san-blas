@@ -20,7 +20,7 @@ export async function resetDatabase(): Promise<void> {
   try {
     await prisma.$executeRawUnsafe(
       'TRUNCATE users, songs, setlists, setlist_items, calendar_events, comments, ' +
-        'announcements, announcement_reads, app_settings, audit_log CASCADE',
+        'comment_reads, announcements, announcement_reads, app_settings, audit_log CASCADE',
     );
     await seed(prisma);
   } finally {

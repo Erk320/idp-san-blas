@@ -11,6 +11,10 @@ abstract class CommunicationRepository {
   Future<Comment> updateComment(String id, String body);
   Future<void> deleteComment(String id);
 
+  /// Comentarios de otros sin leer por conversación de un tipo (`setlist`, `song`, `day`).
+  Future<Map<String, int>> unreadComments(String targetType);
+  Future<void> markCommentsRead(CommentTarget target);
+
   Future<List<Announcement>> announcements();
   Future<int> unreadCount();
   Future<Announcement> createAnnouncement(String title, String body, {bool pinned = false});
@@ -53,6 +57,21 @@ class HttpCommunicationRepository implements CommunicationRepository {
 
   @override
   Future<void> deleteComment(String id) => _call(() => _dio.delete('/comments/$id'));
+
+  @override
+  Future<Map<String, int>> unreadComments(String targetType) async {
+    final data = await _call(
+      () => _dio.get('/comments/unread', queryParameters: {'targetType': targetType}),
+    ) as List;
+    return {
+      for (final u in data.cast<Map>()) u['targetId'] as String: u['count'] as int,
+    };
+  }
+
+  @override
+  Future<void> markCommentsRead(CommentTarget target) => _call(
+        () => _dio.post('/comments/read', data: {'targetType': target.type, 'targetId': target.id}),
+      );
 
   @override
   Future<List<Announcement>> announcements() async {

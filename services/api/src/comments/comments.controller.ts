@@ -18,7 +18,10 @@ import {
   CommentDto,
   CommentPageDto,
   CommentsQueryDto,
+  CommentTargetDto,
+  CommentUnreadDto,
   CreateCommentDto,
+  UnreadQueryDto,
   UpdateCommentDto,
 } from './comments.dto';
 import { CommentsService } from './comments.service';
@@ -35,6 +38,18 @@ export class CommentsController {
   @ApiOkResponse({ type: CommentPageDto })
   list(@Query() query: CommentsQueryDto): Promise<CommentPageDto> {
     return this.comments.list(query);
+  }
+
+  @Get('unread')
+  @ApiOkResponse({ type: [CommentUnreadDto] })
+  unread(@CurrentUser() user: User, @Query() query: UnreadQueryDto): Promise<CommentUnreadDto[]> {
+    return this.comments.unread(user, query.targetType);
+  }
+
+  @Post('read')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  markRead(@CurrentUser() user: User, @Body() dto: CommentTargetDto): Promise<void> {
+    return this.comments.markRead(user, dto);
   }
 
   @Post()

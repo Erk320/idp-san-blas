@@ -162,6 +162,22 @@ class FakeCommunicationRepository implements CommunicationRepository {
 
   void addAnnouncement(Announcement a) => _announcements.insert(0, a);
 
+  /// Mensajes sin leer por setlist (lo que respondería la API).
+  final unreadSetlists = <String, int>{};
+  final readMarks = <String>[];
+
+  @override
+  Future<Map<String, int>> unreadComments(String targetType) async {
+    calls.add('unread:$targetType');
+    return targetType == 'setlist' ? {...unreadSetlists} : {};
+  }
+
+  @override
+  Future<void> markCommentsRead(CommentTarget target) async {
+    readMarks.add('${target.type}:${target.id}');
+    if (target.type == 'setlist') unreadSetlists.remove(target.id);
+  }
+
   @override
   Future<List<Announcement>> announcements() async {
     calls.add('announcements');
