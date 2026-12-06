@@ -19,7 +19,9 @@ export type AuditAction =
   | 'setlist.delete'
   | 'event.create'
   | 'event.update'
-  | 'event.delete';
+  | 'event.delete'
+  | 'comment.delete'
+  | 'announcement.create';
 
 @Injectable()
 export class AuditService {

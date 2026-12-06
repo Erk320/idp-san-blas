@@ -21,3 +21,10 @@ export function dayToDate(day: string): Date {
 export function dateToDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
+
+/** `true` si es una fecha `AAAA-MM-DD` que existe en el calendario. */
+export function isValidDay(value: string): boolean {
+  if (!DAY_REGEX.test(value)) return false;
+  const date = dayToDate(value);
+  return !Number.isNaN(date.getTime()) && dateToDay(date) === value;
+}

@@ -40,6 +40,12 @@ export const Errors = {
     new AppError(HttpStatus.NOT_FOUND, 'SETLIST_NO_ENCONTRADO', 'No se encontró el setlist.'),
   eventoNoEncontrado: () =>
     new AppError(HttpStatus.NOT_FOUND, 'EVENTO_NO_ENCONTRADO', 'No se encontró el evento.'),
+  comentarioNoEncontrado: () =>
+    new AppError(HttpStatus.NOT_FOUND, 'COMENTARIO_NO_ENCONTRADO', 'No se encontró el comentario.'),
+  comunicadoNoEncontrado: () =>
+    new AppError(HttpStatus.NOT_FOUND, 'COMUNICADO_NO_ENCONTRADO', 'No se encontró el comunicado.'),
+  diaInvalido: () =>
+    new AppError(HttpStatus.BAD_REQUEST, 'DIA_INVALIDO', 'Fecha no válida. Formato: AAAA-MM-DD.'),
   rangoInvalido: () =>
     new AppError(
       HttpStatus.BAD_REQUEST,

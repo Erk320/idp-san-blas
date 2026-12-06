@@ -134,9 +134,12 @@ model Comment {
   createdAt  DateTime      @default(now()) @map("created_at")
   editedAt   DateTime?     @map("edited_at")
   deletedAt  DateTime?     @map("deleted_at")
+  // Id generado en el teléfono (outbox): reenviar el mismo comentario no lo duplica
+  clientId   String?       @map("client_id") @db.Uuid
 
   user User @relation(fields: [userId], references: [id])
 
+  @@unique([userId, clientId])
   @@index([targetType, targetId, createdAt])
   @@map("comments")
 }
