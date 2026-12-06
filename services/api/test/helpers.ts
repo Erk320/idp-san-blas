@@ -32,17 +32,30 @@ export interface Session {
   id: string;
   accessToken: string;
   refreshToken: string;
+  user?: { status: string; role: string };
 }
 
+/**
+ * Registra un usuario. Las cuentas nuevas quedan pendientes; por defecto se aprueban
+ * directo en la base para que las pruebas usen la API como un miembro del equipo.
+ */
 export async function register(
   app: INestApplication,
   username: string,
-  password = 'clave-segura-123',
+  { password = 'clave-segura-123', approve = true } = {},
 ): Promise<Session> {
   const res = await request(app.getHttpServer())
     .post('/api/v1/auth/register')
     .send({ username, displayName: username.toUpperCase(), password })
     .expect(201);
+  if (approve) {
+    const prisma = new PrismaClient();
+    try {
+      await prisma.user.update({ where: { id: res.body.user.id }, data: { status: 'active' } });
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
   return { id: res.body.user.id, ...res.body };
 }
 

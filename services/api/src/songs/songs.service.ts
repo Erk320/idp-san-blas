@@ -4,7 +4,14 @@ import { AuditService } from '../common/audit.service';
 import { Errors } from '../common/app-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildSearchText, normalizeForSearch } from './search-text';
-import { CreateSongDto, SongDto, SongQueryDto, SongSummaryDto, UpdateSongDto } from './songs.dto';
+import {
+  CreateSongDto,
+  SongDto,
+  SongQueryDto,
+  SongSummaryDto,
+  TrashedSongDto,
+  UpdateSongDto,
+} from './songs.dto';
 
 @Injectable()
 export class SongsService {
@@ -62,6 +69,26 @@ export class SongsService {
     await this.prisma.$transaction(async (tx) => {
       await tx.song.update({ where: { id }, data: { deletedAt: new Date() } });
       await this.audit.log(actor.id, 'song.delete', `song:${id}`, tx);
+    });
+  }
+
+  /** Papelera: las quitadas más recientes primero. */
+  async trash(): Promise<TrashedSongDto[]> {
+    const songs = await this.prisma.song.findMany({
+      where: { deletedAt: { not: null } },
+      orderBy: { deletedAt: 'desc' },
+    });
+    return songs.map(TrashedSongDto.from);
+  }
+
+  /** Devuelve una alabanza de la papelera a la biblioteca. */
+  async restore(actor: User, id: string): Promise<SongDto> {
+    const song = await this.prisma.song.findUnique({ where: { id } });
+    if (!song || !song.deletedAt) throw Errors.alabanzaNoEncontrada();
+    return this.prisma.$transaction(async (tx) => {
+      const restored = await tx.song.update({ where: { id }, data: { deletedAt: null } });
+      await this.audit.log(actor.id, 'song.restore', `song:${id}`, tx);
+      return SongDto.fromSong(restored);
     });
   }
 

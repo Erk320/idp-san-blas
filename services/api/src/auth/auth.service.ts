@@ -9,6 +9,7 @@ import { AuthResponseDto, LoginDto, RegisterDto } from './auth.dto';
 import { hashPassword, verifyPassword } from './passwords';
 import { SessionService } from './session.service';
 import { TokenPair, TokensService } from './tokens.service';
+import { RealtimeService } from '../realtime/realtime.service';
 
 const LOGIN_LIMIT = 10;
 const LOGIN_WINDOW_MS = 15 * 60_000;
@@ -20,6 +21,7 @@ export class AuthService {
     private readonly tokens: TokensService,
     private readonly sessions: SessionService,
     private readonly limiter: RateLimiterService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResponseDto> {
@@ -30,8 +32,11 @@ export class AuthService {
           displayName: dto.displayName,
           passwordHash: await hashPassword(dto.password),
           avatarKey: dto.avatarKey ?? DEFAULT_AVATAR_KEY,
+          // Registro abierto, pero un admin aprueba antes de ver el contenido del equipo.
+          status: 'pending',
         },
       });
+      this.realtime.emit('users', { action: 'registered', userId: user.id });
       return this.respond(user);
     } catch (err) {
       if (isUniqueViolation(err)) throw Errors.usuarioEnUso();
@@ -51,7 +56,7 @@ export class AuthService {
       this.limiter.record(keys, LOGIN_WINDOW_MS);
       throw Errors.credencialesInvalidas();
     }
-    if (user.status !== 'active') throw Errors.cuentaDeshabilitada();
+    if (user.status === 'disabled') throw Errors.cuentaDeshabilitada();
 
     this.limiter.reset([keys[0]]);
     return this.respond(user);

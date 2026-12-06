@@ -2,10 +2,11 @@ import { ApiProperty } from '@nestjs/swagger';
 import { UserStatus } from '@prisma/client';
 import { IsIn } from 'class-validator';
 
+/** `active` aprueba una cuenta pendiente o rehabilita una deshabilitada. */
 export class UpdateStatusDto {
-  @ApiProperty({ enum: UserStatus })
-  @IsIn(Object.values(UserStatus), { message: 'Estado no válido (active o disabled).' })
-  status: UserStatus;
+  @ApiProperty({ enum: ['active', 'disabled'] })
+  @IsIn(['active', 'disabled'], { message: 'Estado no válido (active o disabled).' })
+  status: Exclude<UserStatus, 'pending'>;
 }
 
 /** Los admins solo pueden quitar el rol; ascender se hace con la Master Password. */

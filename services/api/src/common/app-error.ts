@@ -22,6 +22,12 @@ export const Errors = {
       'CUENTA_DESHABILITADA',
       'Tu cuenta está deshabilitada. Habla con un administrador.',
     ),
+  cuentaPendiente: () =>
+    new AppError(
+      HttpStatus.FORBIDDEN,
+      'CUENTA_PENDIENTE',
+      'Tu cuenta espera la aprobación de un administrador.',
+    ),
   sinPermiso: () =>
     new AppError(HttpStatus.FORBIDDEN, 'SIN_PERMISO', 'No tienes permiso para esta acción.'),
   usuarioEnUso: () =>

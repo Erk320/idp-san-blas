@@ -55,7 +55,10 @@ export class MeService {
     return this.auth.respond(updated);
   }
 
-  /** Eleva a admin con la Master Password. Límite: 5 intentos cada 15 min por usuario y por IP. */
+  /**
+   * Eleva a admin con la Master Password. Límite: 5 intentos cada 15 min por usuario y por IP.
+   * Una cuenta pendiente queda aprobada: así entra el primer usuario de la app.
+   */
   async elevate(user: User, masterPassword: string, ip: string): Promise<ElevateResponseDto> {
     if (user.role === 'admin') throw Errors.yaEsAdmin();
 
@@ -67,7 +70,10 @@ export class MeService {
     if (!(await this.master.verify(masterPassword))) throw Errors.masterPasswordIncorrecta();
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const u = await tx.user.update({ where: { id: user.id }, data: { role: 'admin' } });
+      const u = await tx.user.update({
+        where: { id: user.id },
+        data: { role: 'admin', status: 'active' },
+      });
       await this.audit.log(user.id, 'user.elevate', `user:${user.id}`, tx);
       return u;
     });

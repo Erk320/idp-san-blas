@@ -29,7 +29,9 @@ export class AuditQueryDto {
 export class AuditEntryDto {
   @ApiProperty() id: string;
   @ApiProperty() action: string;
-  @ApiPropertyOptional() target: string | null;
+  @ApiPropertyOptional({ example: 'song:5f…' }) target: string | null;
+  @ApiPropertyOptional({ description: 'Nombre legible del objeto, si todavía existe' })
+  targetLabel: string | null;
   @ApiProperty() createdAt: Date;
   @ApiPropertyOptional({ description: 'null si el usuario fue eliminado' })
   actor: { id: string; username: string; displayName: string } | null;

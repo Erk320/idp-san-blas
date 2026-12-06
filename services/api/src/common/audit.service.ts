@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export type AuditAction =
   | 'user.elevate'
+  | 'user.approve'
   | 'user.disable'
   | 'user.enable'
   | 'user.demote'
@@ -12,6 +13,7 @@ export type AuditAction =
   | 'song.create'
   | 'song.update'
   | 'song.delete'
+  | 'song.restore'
   | 'setlist.create'
   | 'setlist.update'
   | 'setlist.items'
