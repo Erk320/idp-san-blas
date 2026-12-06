@@ -17,6 +17,7 @@ class IdpLogo extends StatelessWidget {
         'assets/branding/logo_idp.png',
         width: size,
         height: size,
+        fit: BoxFit.contain,
         errorBuilder: (context, error, stack) => Container(
           width: size,
           height: size,

@@ -106,6 +106,17 @@ class ProfileScreen extends ConsumerWidget {
                   label: const Text('Cerrar sesión'),
                   onPressed: () => _logout(context, ref),
                 ),
+                const SizedBox(height: 24),
+                Text(
+                  'by Ker320',
+                  key: const Key('profile_credits'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall!.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                        letterSpacing: 0.5,
+                      ),
+                ),
               ],
               ),
             ),

@@ -49,7 +49,8 @@ void main() {
 
         await tapOn(tester, find.widgetWithText(NavigationDestination, 'Perfil'));
         _expectBelowNotch(tester, find.text('Perfil').first, device);
-        await tester.scrollUntilVisible(find.text('Cerrar sesión'), 200);
+        await tester.scrollUntilVisible(find.byKey(const Key('profile_credits')), 200);
+        expect(find.text('by Ker320'), findsOneWidget);
         await tester.pumpAndSettle();
       });
 

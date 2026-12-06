@@ -41,7 +41,7 @@ class _SplashScreenState extends State<SplashScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const IdpLogo(size: 112),
+                const IdpLogo(size: 160),
                 const SizedBox(height: 32),
                 const CircularProgressIndicator(),
                 const SizedBox(height: 16),

@@ -59,7 +59,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final theme = Theme.of(context);
     return FormLayout(
       children: [
-        const Center(child: IdpLogo()),
+        const Center(child: IdpLogo(size: 140)),
         const SizedBox(height: 16),
         Text(
           'idp San Blas',

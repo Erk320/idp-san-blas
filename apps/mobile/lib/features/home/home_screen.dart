@@ -64,7 +64,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Row(
           children: [
-            IdpLogo(size: 36),
+            IdpLogo(size: 44),
             SizedBox(width: 12),
             Flexible(child: Text('idp San Blas', overflow: TextOverflow.ellipsis)),
           ],
