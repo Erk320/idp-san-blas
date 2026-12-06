@@ -39,7 +39,7 @@ Notas:
 - [x] Android: permiso de Internet, nombre "idp San Blas" y `layoutInDisplayCutoutMode = shortEdges` (`tool/configure_android.sh`)
 - [x] Pruebas: interceptor de refresh, redirecciones, validaciones, avatares, flujos de login/registro/perfil/elevación y **matriz de pantallas** (720×1280, 1080×2400 con cámara perforada, tablet) con letra 1.3× sin desbordes ni contenido bajo el notch
 
-## Fase 3 — Alabanzas (en revisión)
+## Fase 3 — Alabanzas (completa)
 
 - [x] Motor de transposición como paquete Dart puro (`apps/mobile/packages/chords`): sostenidos/bemoles según el tono destino (C y Am mixtos: Bb y F#), acordes con bajo, extensiones, tonos menores; **100 % de líneas cubiertas** por pruebas
 - [x] Parser ChordPro (secciones, comentarios, `{chorus}`, tablaturas) e importador de "acordes encima de la letra"
@@ -51,6 +51,7 @@ Notas:
 - [x] Editor (admin): crear, editar y quitar (papelera); importar acordes sobre la letra; vista previa; validación igual a la API; aviso al salir con cambios
 - [x] CI: pruebas del paquete `chords` y verificación de que el código generado de drift está al día
 - [x] Pruebas: widget de lista, búsqueda, filtros, visor, tono personal, notas, editor, permisos y matriz de pantallas
-- [ ] Verificar en teléfonos: alabanza creada en un teléfono visible en otro (criterio de la fase)
+- [x] Verificado en teléfonos: alabanza creada en un teléfono visible en otro (criterio de la fase)
+- [x] Logo "Alabanza San Blas": encabezado, login, ícono de la app y pantalla de inicio; firma "by Ker320" en Perfil
 
 Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (Fase 5), modo escenario y caché sin señal (Fase 7).

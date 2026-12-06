@@ -12,7 +12,7 @@
 | 8 | ¿Set de avatares? | 8 íconos (guitar, piano, mic, drums, bass, dove, cross, note) × 3 colores (blue, green, orange) = 24 claves `icono_color`. Ver `services/api/src/common/avatars.ts`. |
 | 9 | ¿Filtro por tono en `GET /songs`? | Se agregó `key=` (tono original), porque Inicio filtra por etiqueta y tono. |
 | 10 | ¿URL de la API en la app? | Por defecto `https://idp-san-blas-api.onrender.com/api/v1`; se cambia al compilar con `--dart-define=API_BASE_URL=...`. |
-| 11 | ¿Íconos de los avatares? | Provisionales con íconos de Material (Batería = disco, Bajo = ecualizador, Paloma = pájaro, Cruz = iglesia). Reemplazar por ilustraciones propias cuando estén listas; las claves no cambian. |
+| 11 | ¿Íconos de los avatares? | Provisionales con íconos de Material (Batería = disco, Bajo = ecualizador, Paloma = pájaro, Cruz = iglesia). **Decisión del usuario:** se mantienen hasta la Fase 5, donde se reemplazan por dibujos propios de instrumentos y se agrega el violín del plan. El saxofón queda fuera (no está en el plan). Las claves existentes no cambian. |
 | 12 | ¿Qué pasa si la app abre sin señal? | Entra con el último usuario guardado; las acciones que necesitan servidor muestran "No se pudo conectar…". La caché de datos llega en la Fase 7. |
 | 13 | ¿Cómo se busca por fragmento de letra? | La API guarda `search_text` (título, autor y letra sin acordes, sin tildes, en minúsculas) y busca por subcadena. "corazon" encuentra "cora[C]zón". |
 | 14 | ¿El tono personal es relativo a qué? | Semitonos respecto al tono original de la alabanza, por usuario y alabanza, en el teléfono. Cuando existan tonos asignados en setlists (Fase 4) se revisará si el ajuste personal se aplica sobre el tono asignado. |
