@@ -94,13 +94,35 @@ class PersonalKeyController extends AutoDisposeFamilyAsyncNotifier<int, String> 
   }
 }
 
-/// "Tono: A (original G, +2)" — o "Tono: G (original)" sin cambios.
-String keyHeader(String originalKey, int semitones) {
+/// Tono base de la vista: el asignado en el setlist (con el modo de la alabanza) o el original.
+/// Devuelve null si el original no se puede interpretar.
+MusicKey? baseKey(String originalKey, [String? assignedKey]) {
+  final original = MusicKey.parse(originalKey);
+  if (original == null) return null;
+  final assigned = assignedKey == null ? null : MusicKey.parse(assignedKey);
+  if (assigned == null) return original;
+  return MusicKey(assigned.root, minor: original.minor);
+}
+
+/// Cabecera de tono con los tres niveles: original → asignado → ajuste personal.
+///
+/// - "Tono: G (original)" · "Tono: A (original G, +2)"
+/// - "Tono: A (asignado; original G)" · "Tono: Bb (asignado A, +1; original G)"
+String keyHeader(String originalKey, int semitones, {String? assignedKey}) {
   final original = MusicKey.parse(originalKey);
   if (original == null) return 'Tono: $originalKey';
-  if (mod12(semitones) == 0) return 'Tono: ${original.name} (original)';
-  final current = original.transpose(semitones);
-  return 'Tono: ${current.name} (original ${original.name}, ${formatInterval(semitones)})';
+  final base = baseKey(originalKey, assignedKey)!;
+  final current = base.transpose(semitones);
+  final personal = mod12(semitones) != 0;
+  if (base == original) {
+    return personal
+        ? 'Tono: ${current.name} (original ${original.name}, ${formatInterval(semitones)})'
+        : 'Tono: ${original.name} (original)';
+  }
+  return personal
+      ? 'Tono: ${current.name} (asignado ${base.name}, ${formatInterval(semitones)}; '
+          'original ${original.name})'
+      : 'Tono: ${base.name} (asignado; original ${original.name})';
 }
 
 // ---- Preferencias del visor ----

@@ -1,16 +1,137 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../core/placeholder_screen.dart';
+import '../../core/dates.dart';
+import '../../core/network/api_exception.dart';
+import '../../core/widgets/form_dialog.dart';
+import '../auth/auth_controller.dart';
+import 'data/setlist.dart';
+import 'planning_providers.dart';
+import 'widgets/date_chip.dart';
+import 'widgets/message_view.dart';
 
-class SetlistsScreen extends StatelessWidget {
+/// Pestaña Setlists: chip con la fecha si vienen del calendario.
+class SetlistsScreen extends ConsumerWidget {
   const SetlistsScreen({super.key});
+
+  Future<void> _create(BuildContext context, WidgetRef ref) async {
+    String? createdId;
+    await showFormDialog(
+      context,
+      title: 'Nuevo setlist',
+      submitLabel: 'Crear',
+      fieldCount: 1,
+      fields: (c) => [
+        TextFormField(
+          key: const Key('setlist_name'),
+          controller: c[0],
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Culto de jóvenes'),
+          validator: validateSetlistName,
+        ),
+      ],
+      onSubmit: (v) async {
+        createdId = (await ref.read(planningRepositoryProvider).createSetlist(v[0].trim())).id;
+      },
+    );
+    if (createdId == null || !context.mounted) return;
+    invalidatePlanning(ref);
+    // Recién creado: directo a agregar alabanzas.
+    context.go('/setlists/$createdId/editar');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isAdmin = ref.watch(currentUserProvider)?.isAdmin ?? false;
+    final today = ref.watch(todayProvider);
+    final setlists = ref.watch(setlistsProvider);
+
+    Future<void> refresh() async {
+      ref.invalidate(setlistsProvider);
+      try {
+        await ref.read(setlistsProvider.future);
+      } catch (_) {}
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Setlists')),
+      floatingActionButton: isAdmin
+          ? FloatingActionButton(
+              key: const Key('add_setlist'),
+              tooltip: 'Nuevo setlist',
+              onPressed: () => _create(context, ref),
+              child: const Icon(Icons.playlist_add),
+            )
+          : null,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: refresh,
+          child: setlists.when(
+            skipLoadingOnReload: true,
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => MessageView(
+              icon: Icons.cloud_off,
+              text: errorMessage(e),
+              action: ('Reintentar', refresh),
+            ),
+            data: (list) => list.isEmpty
+                ? MessageView(
+                    icon: Icons.queue_music,
+                    text: isAdmin
+                        ? 'Aún no hay setlists. Crea uno con el botón o desde un día del calendario.'
+                        : 'Aún no hay setlists.',
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 88),
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, i) => _SetlistTile(list[i], today: today),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String? validateSetlistName(String? v) {
+  final t = (v ?? '').trim();
+  if (t.isEmpty) return 'Escribe un nombre.';
+  if (t.length > 100) return 'Máximo 100 caracteres.';
+  return null;
+}
+
+class _SetlistTile extends StatelessWidget {
+  const _SetlistTile(this.setlist, {required this.today});
+
+  final SetlistSummary setlist;
+  final DateTime today;
 
   @override
   Widget build(BuildContext context) {
-    return const PlaceholderScreen(
-      title: 'Setlists',
-      icon: Icons.queue_music,
-      message: 'Aquí estarán los setlists.',
+    final event = setlist.displayEvent(today);
+    final count = setlist.itemCount;
+    return ListTile(
+      minVerticalPadding: 12,
+      title: Text(setlist.name),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (event != null) DateChip(day: event.day, past: event.day.isBefore(today)),
+            Text(count == 1 ? '1 alabanza' : '$count alabanzas'),
+          ],
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.go('/setlists/${setlist.id}'),
     );
   }
 }

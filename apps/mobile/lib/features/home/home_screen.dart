@@ -8,7 +8,9 @@ import '../../core/network/api_exception.dart';
 import '../../core/widgets/idp_logo.dart';
 import '../auth/auth_controller.dart';
 import '../songs/data/song.dart';
+import '../setlists/planning_providers.dart';
 import '../songs/songs_providers.dart';
+import 'next_service_card.dart';
 
 /// Inicio: buscador y lista de todas las alabanzas, con filtros por etiqueta y tono.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -46,6 +48,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _refresh() async {
     invalidateSongs(ref);
+    ref.invalidate(nextServiceProvider);
     try {
       await ref.read(songResultsProvider.future);
     } catch (_) {
@@ -82,6 +85,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         bottom: false,
         child: Column(
           children: [
+            const NextServiceCard(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: TextField(

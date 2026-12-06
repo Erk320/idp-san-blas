@@ -84,15 +84,22 @@ export class SetlistsService {
     return toFull(row);
   }
 
-  /** Con `event`, se crea desde el calendario: evento en ese día y `source = calendar`. */
+  /**
+   * Desde el calendario (`source = calendar`): con `event` crea el evento de ese día; con
+   * `eventId` lo asigna a un evento existente.
+   */
   async create(actor: User, dto: CreateSetlistDto): Promise<SetlistDto> {
     const items = dto.items ?? [];
     await this.checkSongs(items);
+    if (dto.eventId && !(await this.prisma.calendarEvent.count({ where: { id: dto.eventId } }))) {
+      throw Errors.eventoNoEncontrado();
+    }
+    const fromCalendar = Boolean(dto.event || dto.eventId);
     const id = await this.prisma.$transaction(async (tx) => {
       const setlist = await tx.setlist.create({
         data: {
           name: dto.name,
-          source: dto.event ? 'calendar' : 'manual',
+          source: fromCalendar ? 'calendar' : 'manual',
           createdById: actor.id,
           items: { create: items.map(itemData) },
           events: dto.event
@@ -106,6 +113,12 @@ export class SetlistsService {
             : undefined,
         },
       });
+      if (dto.eventId) {
+        await tx.calendarEvent.update({
+          where: { id: dto.eventId },
+          data: { setlistId: setlist.id },
+        });
+      }
       await this.audit.log(actor.id, 'setlist.create', `setlist:${setlist.id}`, tx);
       return setlist.id;
     });

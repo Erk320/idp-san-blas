@@ -104,6 +104,23 @@ describe('Setlists y calendario (e2e)', () => {
       .expect(201);
     expect(event.body.setlist.name).toBe('Favoritas');
 
+    // Setlist nuevo para un evento que ya existía: también queda source=calendar.
+    const forEvent = await http
+      .post('/api/v1/setlists')
+      .set(bearer(admin))
+      .send({ name: 'Ensayo jueves', eventId: event.body.id })
+      .expect(201);
+    expect(forEvent.body).toMatchObject({
+      source: 'calendar',
+      events: [{ id: event.body.id, date: '2026-12-17' }],
+    });
+    await http.delete(`/api/v1/setlists/${forEvent.body.id}`).set(bearer(admin)).expect(204);
+    await http
+      .post('/api/v1/setlists')
+      .set(bearer(admin))
+      .send({ name: 'X', eventId: '7d1b3f3e-1111-4222-8333-444455556666' })
+      .expect(404);
+
     const unlinked = await http
       .patch(`/api/v1/calendar/events/${event.body.id}`)
       .set(bearer(admin))

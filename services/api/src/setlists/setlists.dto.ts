@@ -89,6 +89,14 @@ export class CreateSetlistDto {
   @ValidateNested()
   @Type(() => EventInputDto)
   event?: EventInputDto;
+
+  @ApiPropertyOptional({
+    description:
+      'Asignar el nuevo setlist a un evento existente del calendario (source = calendar)',
+  })
+  @IsOptional()
+  @IsUUID('4', { message: 'Evento no válido.' })
+  eventId?: string;
 }
 
 export class UpdateSetlistDto {
