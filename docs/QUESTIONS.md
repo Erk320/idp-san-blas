@@ -15,8 +15,17 @@
 | 11 | ¿Íconos de los avatares? | Provisionales con íconos de Material (Batería = disco, Bajo = ecualizador, Paloma = pájaro, Cruz = iglesia). **Decisión del usuario:** se mantienen hasta la Fase 5, donde se reemplazan por dibujos propios de instrumentos y se agrega el violín del plan. El saxofón queda fuera (no está en el plan). Las claves existentes no cambian. |
 | 12 | ¿Qué pasa si la app abre sin señal? | Entra con el último usuario guardado; las acciones que necesitan servidor muestran "No se pudo conectar…". La caché de datos llega en la Fase 7. |
 | 13 | ¿Cómo se busca por fragmento de letra? | La API guarda `search_text` (título, autor y letra sin acordes, sin tildes, en minúsculas) y busca por subcadena. "corazon" encuentra "cora[C]zón". |
-| 14 | ¿El tono personal es relativo a qué? | Semitonos respecto al tono original de la alabanza, por usuario y alabanza, en el teléfono. Cuando existan tonos asignados en setlists (Fase 4) se revisará si el ajuste personal se aplica sobre el tono asignado. |
+| 14 | ¿El tono personal es relativo a qué? | Semitonos por usuario y alabanza, en el teléfono, que se suman al tono base: el original en la biblioteca o el asignado en el setlist. Ej.: asignado A, ajuste +1 → "Tono: Bb (asignado A, +1; original G)". |
 | 15 | ¿Tamaño de letra y "solo letra" son por alabanza? | No: preferencias globales del teléfono (se aplican a todas las alabanzas). |
 | 16 | ¿Pestañas de la pantalla de alabanza? | "Alabanza" y "Mis notas" en la Fase 3; "Chat" se agrega en la Fase 5. |
 | 17 | ¿El importador de acordes y la búsqueda por letra (sección 9, mejoras) entran en la Fase 3? | Sí, porque el editor y el buscador los necesitan. Favoritos e historial por alabanza quedan para después. |
 | 18 | ¿El editor exige letra? | Sí: la app no deja guardar una alabanza sin letra (la API acepta texto vacío). |
+| 19 | ¿Cómo se duplica un setlist a otra fecha? | `POST /setlists/:id/duplicate` con `{ event: { date, title } }` (no estaba en la sección 8): copia alabanzas, tonos y notas en un setlist nuevo con `source = calendar`. |
+| 20 | ¿Cómo se crea un setlist desde un día? | En una sola petición: `POST /setlists` con `event: { date, title }` (crea el evento) o `eventId` (evento existente). Así nunca queda un setlist sin su día si algo falla. |
+| 21 | ¿Qué pasa al borrar un setlist o un evento? | Setlist: se borra (sin papelera) y sus días quedan "Sin setlist". Evento: se borra y el setlist sigue en la pestaña Setlists. |
+| 22 | ¿Qué tonos se pueden asignar en un setlist? | Solo del mismo modo que la alabanza (mayor o menor). |
+| 23 | ¿Alabanzas quitadas de la biblioteca dentro de un setlist? | Siguen en el setlist, tachadas y sin poder abrirse; no se pueden agregar a setlists nuevos. |
+| 24 | ¿Título sugerido del evento? | "Culto dominical" si es domingo; "Culto" los demás días. Se puede cambiar. |
+| 25 | ¿Modo presentación y modo escenario? | Fase 4: deslizar entre las alabanzas del setlist con su tono. Pantalla siempre encendida, horizontal y auto-scroll quedan para el modo escenario (Fase 7). |
+| 26 | ¿Vista de dos paneles en tablet? | Queda para la Fase 7 (pulido); por ahora las pantallas se adaptan al ancho sin desbordes. |
+| 27 | ¿Comentarios del setlist y del día? | Fase 5 (chats en tiempo real). |

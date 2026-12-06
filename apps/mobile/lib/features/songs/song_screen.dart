@@ -119,7 +119,7 @@ class _SongView extends ConsumerWidget {
         ),
         body: TabBarView(
           children: [
-            _SongTab(song: song),
+            SongSheetView(song: song),
             SongNotesTab(songId: song.id),
           ],
         ),
@@ -128,10 +128,13 @@ class _SongView extends ConsumerWidget {
   }
 }
 
-class _SongTab extends ConsumerWidget {
-  const _SongTab({required this.song});
+/// Letra con acordes y controles de tono y tamaño. [assignedKey] es el tono fijado en
+/// el setlist; el ajuste personal del músico se aplica encima.
+class SongSheetView extends ConsumerWidget {
+  const SongSheetView({super.key, required this.song, this.assignedKey});
 
   final Song song;
+  final String? assignedKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -140,7 +143,9 @@ class _SongTab extends ConsumerWidget {
     final semitones = ref.watch(personalKeyProvider(song.id)).valueOrNull ?? 0;
     final keyController = ref.read(personalKeyProvider(song.id).notifier);
     final original = MusicKey.parse(song.originalKey);
-    final current = original?.transpose(semitones);
+    final base = baseKey(song.originalKey, assignedKey);
+    final current = base?.transpose(semitones);
+    final assigned = base != null && base != original;
     final details = [
       if (song.author != null && song.author!.isNotEmpty) song.author!,
       if (song.bpm != null) '${song.bpm} BPM',
@@ -160,7 +165,7 @@ class _SongTab extends ConsumerWidget {
                 )),
           const SizedBox(height: 4),
           Text(
-            keyHeader(song.originalKey, semitones),
+            keyHeader(song.originalKey, semitones, assignedKey: assignedKey),
             key: const Key('key_header'),
             style: theme.textTheme.titleMedium!.copyWith(fontWeight: FontWeight.bold),
           ),
@@ -188,7 +193,7 @@ class _SongTab extends ConsumerWidget {
                   if (semitones != 0)
                     TextButton(
                       onPressed: () => keyController.set(0),
-                      child: const Text('Original'),
+                      child: Text(assigned ? 'Tono asignado' : 'Original'),
                     ),
                 ]),
                 Row(mainAxisSize: MainAxisSize.min, children: [
@@ -220,7 +225,7 @@ class _SongTab extends ConsumerWidget {
                       child: ChoiceChip(
                         label: Text(k.name),
                         selected: k == current,
-                        onSelected: (_) => keyController.set(original.semitonesTo(k)),
+                        onSelected: (_) => keyController.set(base!.semitonesTo(k)),
                       ),
                     ),
                 ],
@@ -230,7 +235,8 @@ class _SongTab extends ConsumerWidget {
           const Divider(height: 24),
           ChordSheet(
             document: parseChordPro(song.content),
-            semitones: semitones,
+            // Los acordes están escritos en el tono original.
+            semitones: current == null ? 0 : current.root - original!.root,
             spelling: current?.spelling ?? Spelling.sharps,
             fontSize: settings.fontSize,
             showChords: settings.showChords,

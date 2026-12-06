@@ -55,3 +55,17 @@ Notas:
 - [x] Logo "Alabanza San Blas": encabezado, login, ícono de la app y pantalla de inicio; firma "by Ker320" en Perfil
 
 Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (Fase 5), modo escenario y caché sin señal (Fase 7).
+
+## Fase 4 — Setlists y calendario (en revisión)
+
+- [x] API Setlists: listar (con sus fechas), ver, crear (desde un día: `source = calendar`), renombrar, reemplazar alabanzas/orden/tonos/notas, duplicar a otra fecha, borrar
+- [x] API Calendario: eventos por rango (`from`/`to`, máx. un año), crear, editar (asignar o quitar setlist), borrar; fechas `AAAA-MM-DD` sin zona horaria
+- [x] Pestaña Setlists: próximos primero, chip de fecha ("📅 dom 13 dic"), "+" para admin
+- [x] Detalle: alabanzas en orden con tono asignado (y original), notas, "Ver en calendario"
+- [x] Editor (admin): agregar desde la biblioteca con buscador, arrastrar para ordenar, tono por alabanza, nota, quitar; aviso al salir con cambios
+- [x] Tocar: deslizar entre alabanzas; tres niveles de tono (original → asignado → ajuste personal)
+- [x] Calendario mensual (lunes a domingo) con punto lleno (con setlist) o hueco (sin setlist); hoja del día con sus eventos; admin: "Asignar setlist" (nuevo, existente o ninguno), cambiar/quitar setlist, renombrar y borrar eventos
+- [x] Vínculo de ida y vuelta: setlist → día del calendario → setlist
+- [x] Inicio: tarjeta "Próximo servicio" (abre el setlist o el día)
+- [x] Pruebas: e2e de la API (criterio de la fase, permisos, validaciones, duplicar, borrar) y widget (flujo del criterio, editor, calendario, tocar, matriz de pantallas)
+- [ ] Verificar en teléfonos: setlist creado desde un día aparece en Setlists con su fecha (criterio de la fase)

@@ -11,7 +11,15 @@ export type AuditAction =
   | 'master_password.change'
   | 'song.create'
   | 'song.update'
-  | 'song.delete';
+  | 'song.delete'
+  | 'setlist.create'
+  | 'setlist.update'
+  | 'setlist.items'
+  | 'setlist.duplicate'
+  | 'setlist.delete'
+  | 'event.create'
+  | 'event.update'
+  | 'event.delete';
 
 @Injectable()
 export class AuditService {

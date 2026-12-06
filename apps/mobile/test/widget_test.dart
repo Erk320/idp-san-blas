@@ -13,6 +13,6 @@ void main() {
 
     await tester.tap(find.widgetWithText(NavigationDestination, 'Calendario'));
     await tester.pumpAndSettle();
-    expect(find.text('Aquí estará el calendario de servicios y ensayos.'), findsOneWidget);
+    expect(find.byKey(const Key('month_label')), findsOneWidget);
   });
 }

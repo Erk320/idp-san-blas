@@ -6,13 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:idp_san_blas/app.dart';
 import 'package:idp_san_blas/core/network/api_exception.dart';
 import 'package:idp_san_blas/core/database/local_database.dart';
+import 'package:idp_san_blas/core/dates.dart';
 import 'package:idp_san_blas/core/providers.dart';
 import 'package:idp_san_blas/features/auth/data/app_user.dart';
 import 'package:idp_san_blas/features/auth/data/auth_repository.dart';
+import 'package:idp_san_blas/features/setlists/planning_providers.dart';
 import 'package:idp_san_blas/features/songs/data/song.dart';
 import 'package:idp_san_blas/features/songs/data/songs_repository.dart';
 import 'package:idp_san_blas/features/songs/songs_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_planning.dart';
+
+export 'fake_planning.dart';
 
 const testUser = AppUser(
   id: 'u1',
@@ -249,6 +255,7 @@ Future<LocalDatabase> pumpApp(
   WidgetTester tester,
   FakeAuthRepository repo, {
   FakeSongsRepository? songs,
+  FakePlanningRepository? planning,
   LocalDatabase? database,
   Map<String, Object> prefs = const {},
 }) async {
@@ -269,6 +276,8 @@ Future<LocalDatabase> pumpApp(
         sharedPreferencesProvider.overrideWithValue(sharedPrefs),
         authRepositoryProvider.overrideWithValue(repo),
         songsRepositoryProvider.overrideWithValue(songs ?? FakeSongsRepository()),
+        planningRepositoryProvider.overrideWithValue(planning ?? FakePlanningRepository()),
+        todayProvider.overrideWithValue(testToday),
         localDatabaseProvider.overrideWithValue(db),
       ],
       child: const IdpApp(),

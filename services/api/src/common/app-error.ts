@@ -30,6 +30,22 @@ export const Errors = {
     new AppError(HttpStatus.NOT_FOUND, 'USUARIO_NO_ENCONTRADO', 'No se encontró el usuario.'),
   alabanzaNoEncontrada: () =>
     new AppError(HttpStatus.NOT_FOUND, 'ALABANZA_NO_ENCONTRADA', 'No se encontró la alabanza.'),
+  alabanzaNoDisponible: () =>
+    new AppError(
+      HttpStatus.BAD_REQUEST,
+      'ALABANZA_NO_DISPONIBLE',
+      'Alguna alabanza del setlist no existe o fue quitada.',
+    ),
+  setlistNoEncontrado: () =>
+    new AppError(HttpStatus.NOT_FOUND, 'SETLIST_NO_ENCONTRADO', 'No se encontró el setlist.'),
+  eventoNoEncontrado: () =>
+    new AppError(HttpStatus.NOT_FOUND, 'EVENTO_NO_ENCONTRADO', 'No se encontró el evento.'),
+  rangoInvalido: () =>
+    new AppError(
+      HttpStatus.BAD_REQUEST,
+      'RANGO_INVALIDO',
+      'El rango de fechas no es válido (máximo un año).',
+    ),
   contrasenaActualIncorrecta: () =>
     new AppError(
       HttpStatus.BAD_REQUEST,

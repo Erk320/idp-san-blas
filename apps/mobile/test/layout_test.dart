@@ -59,7 +59,9 @@ void main() {
         await pumpApp(tester, FakeAuthRepository(signedInAs: testAdmin));
         _expectBelowNotch(tester, find.byKey(const Key('song_search')), device);
 
-        await tapOn(tester, find.widgetWithText(ListTile, 'Cuán grande es Él'));
+        final song = find.widgetWithText(ListTile, 'Cuán grande es Él');
+        await tester.scrollUntilVisible(song, 100, scrollable: find.byType(Scrollable).last);
+        await tapOn(tester, song);
         _expectBelowNotch(tester, find.byKey(const Key('key_header')), device);
         await tapOn(tester, find.byKey(const Key('key_up')));
         await tapOn(tester, find.text('Mis notas'));
@@ -70,6 +72,29 @@ void main() {
         await tester.ensureVisible(find.byKey(const Key('song_content')));
         await tester.pumpAndSettle();
         await tapOn(tester, find.text('Vista previa'));
+      });
+
+      testWidgets('setlists, tocar y calendario sin recortes', (tester) async {
+        configure(tester, device);
+        await pumpApp(tester, FakeAuthRepository(signedInAs: testAdmin));
+        _expectBelowNotch(tester, find.byKey(const Key('next_service')), device);
+
+        await tapOn(tester, find.widgetWithText(NavigationDestination, 'Setlists'));
+        await tapOn(tester, find.text('Culto dom 13 dic'));
+        await tapOn(tester, find.byKey(const Key('play_setlist')));
+        _expectBelowNotch(tester, find.byKey(const Key('player_title')), device);
+        await tapOn(tester, find.byType(BackButton));
+        await tapOn(tester, find.byKey(const Key('edit_setlist')));
+        await tester.tap(find.byKey(const ValueKey('item_key_0')));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(5, 300));
+        await tester.pumpAndSettle();
+
+        await tapOn(tester, find.widgetWithText(NavigationDestination, 'Calendario'));
+        _expectBelowNotch(tester, find.byKey(const Key('month_label')), device);
+        await tapOn(tester, find.byKey(const ValueKey('day_2026-12-13')));
+        await tapOn(tester, find.byKey(const Key('assign_setlist')));
+        expect(find.byKey(const Key('assign_submit')), findsOneWidget);
       });
     });
   }

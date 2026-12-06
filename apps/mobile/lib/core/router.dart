@@ -11,6 +11,9 @@ import '../features/calendar/calendar_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/profile/master_password_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/setlists/setlist_detail_screen.dart';
+import '../features/setlists/setlist_editor_screen.dart';
+import '../features/setlists/setlist_player_screen.dart';
 import '../features/setlists/setlists_screen.dart';
 import '../features/songs/song_editor_screen.dart';
 import '../features/songs/song_screen.dart';
@@ -31,15 +34,15 @@ String? authRedirect(AuthState auth, String location) {
         return location == '/master-password' ? null : '/master-password';
       }
       if (_publicRoutes.contains(location) || location == '/cargando') return '/inicio';
-      // El editor de alabanzas es solo para administradores.
-      if (!user.isAdmin && _isSongEditor(location)) return '/inicio';
+      // Los editores (alabanzas y setlists) son solo para administradores.
+      if (!user.isAdmin && _isEditor(location)) {
+        return location.startsWith('/setlists') ? '/setlists' : '/inicio';
+      }
       return null;
   }
 }
 
-bool _isSongEditor(String location) =>
-    location == '/inicio/nueva' ||
-    (location.startsWith('/inicio/alabanza/') && location.endsWith('/editar'));
+bool _isEditor(String location) => location == '/inicio/nueva' || location.endsWith('/editar');
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -85,10 +88,38 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/setlists', builder: (context, state) => const SetlistsScreen()),
+            GoRoute(
+              path: '/setlists',
+              builder: (context, state) => const SetlistsScreen(),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) =>
+                      SetlistDetailScreen(setlistId: state.pathParameters['id']!),
+                  routes: [
+                    GoRoute(
+                      path: 'editar',
+                      builder: (context, state) =>
+                          SetlistEditorScreen(setlistId: state.pathParameters['id']!),
+                    ),
+                    GoRoute(
+                      path: 'tocar',
+                      builder: (context, state) => SetlistPlayerScreen(
+                        setlistId: state.pathParameters['id']!,
+                        initialIndex: int.tryParse(state.uri.queryParameters['i'] ?? '') ?? 0,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/calendario', builder: (context, state) => const CalendarScreen()),
+            GoRoute(
+              path: '/calendario',
+              builder: (context, state) =>
+                  CalendarScreen(initialDay: state.uri.queryParameters['fecha']),
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
