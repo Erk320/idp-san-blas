@@ -6,6 +6,7 @@ class AppUser {
     required this.displayName,
     required this.avatarKey,
     required this.role,
+    this.status = 'active',
     this.mustChangeMasterPassword = false,
   });
 
@@ -15,10 +16,14 @@ class AppUser {
   final String avatarKey;
   final String role;
 
+  /// `active`, `pending` (espera aprobación de un admin) o `disabled`.
+  final String status;
+
   /// Solo admins: la Master Password inicial aún no se ha cambiado.
   final bool mustChangeMasterPassword;
 
   bool get isAdmin => role == 'admin';
+  bool get isPending => status == 'pending';
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
         id: json['id'] as String,
@@ -26,6 +31,7 @@ class AppUser {
         displayName: json['displayName'] as String,
         avatarKey: json['avatarKey'] as String,
         role: json['role'] as String,
+        status: json['status'] as String? ?? 'active',
         mustChangeMasterPassword: json['mustChangeMasterPassword'] as bool? ?? false,
       );
 
@@ -35,6 +41,7 @@ class AppUser {
         'displayName': displayName,
         'avatarKey': avatarKey,
         'role': role,
+        'status': status,
         'mustChangeMasterPassword': mustChangeMasterPassword,
       };
 
@@ -43,6 +50,7 @@ class AppUser {
     String? displayName,
     String? avatarKey,
     String? role,
+    String? status,
     bool? mustChangeMasterPassword,
   }) =>
       AppUser(
@@ -51,6 +59,7 @@ class AppUser {
         displayName: displayName ?? this.displayName,
         avatarKey: avatarKey ?? this.avatarKey,
         role: role ?? this.role,
+        status: status ?? this.status,
         mustChangeMasterPassword: mustChangeMasterPassword ?? this.mustChangeMasterPassword,
       );
 }

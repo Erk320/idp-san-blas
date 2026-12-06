@@ -19,9 +19,13 @@ import 'package:idp_san_blas/features/songs/data/songs_repository.dart';
 import 'package:idp_san_blas/features/songs/songs_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:idp_san_blas/features/admin/admin_providers.dart';
+
+import 'fake_admin.dart';
 import 'fake_communication.dart';
 import 'fake_planning.dart';
 
+export 'fake_admin.dart';
 export 'fake_communication.dart';
 export 'fake_planning.dart';
 
@@ -82,11 +86,22 @@ class FakeAuthRepository implements AuthRepository {
       displayName: displayName,
       avatarKey: avatarKey,
       role: 'user',
+      status: 'pending',
     );
   }
 
+  /// Si se asigna, `me()` falla así (p. ej. sesión revocada al deshabilitar la cuenta).
+  ApiException? meFailsWith;
+
+  /// Lo que hace un admin desde su teléfono: aprobar la cuenta pendiente.
+  void approveCurrent() => _user = _user!.copyWith(status: 'active');
+
   @override
-  Future<AppUser> me() async => _user!;
+  Future<AppUser> me() async {
+    calls.add('me');
+    if (meFailsWith != null) throw meFailsWith!;
+    return _user!;
+  }
 
   @override
   Future<AppUser> updateProfile({String? username, String? displayName, String? avatarKey}) async {
@@ -118,7 +133,11 @@ class FakeAuthRepository implements AuthRepository {
         'La Master Password no es correcta.',
       );
     }
-    _user = _user!.copyWith(role: 'admin', mustChangeMasterPassword: masterMustChange);
+    _user = _user!.copyWith(
+      role: 'admin',
+      status: 'active',
+      mustChangeMasterPassword: masterMustChange,
+    );
     return ElevateResult(_user!, mustChangeMasterPassword: masterMustChange);
   }
 
@@ -263,6 +282,7 @@ Future<LocalDatabase> pumpApp(
   FakePlanningRepository? planning,
   FakeCommunicationRepository? communication,
   FakeRealtimeSource? realtime,
+  FakeAdminRepository? admin,
   LocalDatabase? database,
   Map<String, Object> prefs = const {},
 }) async {
@@ -290,6 +310,7 @@ Future<LocalDatabase> pumpApp(
             .overrideWithValue(communication ?? FakeCommunicationRepository()),
         realtimeSourceProvider.overrideWithValue(realtime ?? FakeRealtimeSource()),
         pulseAnimationsProvider.overrideWithValue(false),
+        adminRepositoryProvider.overrideWithValue(admin ?? FakeAdminRepository()),
       ],
       child: const IdpApp(),
     ),

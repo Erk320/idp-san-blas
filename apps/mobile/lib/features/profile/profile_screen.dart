@@ -8,6 +8,7 @@ import '../../core/settings/theme_mode.dart';
 import '../../core/validators.dart';
 import '../../core/widgets/form_dialog.dart';
 import '../../core/widgets/form_layout.dart';
+import '../admin/admin_panel_screen.dart';
 import '../auth/auth_controller.dart';
 import '../auth/data/app_user.dart';
 
@@ -79,22 +80,23 @@ class ProfileScreen extends ConsumerWidget {
                 _Section(
                   title: 'Administración',
                   children: [
-                    if (user.isAdmin)
+                    if (user.isAdmin) ...[
+                      const AdminPanelTile(),
                       ListTile(
                         key: const Key('profile_master_password'),
                         leading: const Icon(Icons.key_outlined),
                         title: const Text('Cambiar Master Password'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.go('/master-password'),
-                      )
-                    else
+                      ),
+                    ] else
                       ListTile(
                         key: const Key('profile_elevate'),
                         leading: const Icon(Icons.admin_panel_settings_outlined),
                         title: const Text('Convertirme en administrador'),
                         subtitle: const Text('Requiere la Master Password'),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _elevate(context, ref),
+                        onTap: () => elevateWithMasterPassword(context, ref),
                       ),
                   ],
                 ),
@@ -203,31 +205,6 @@ class ProfileScreen extends ConsumerWidget {
       onSubmit: (v) => _auth(ref).changePassword(v[0], v[1]),
     );
     if (ok && context.mounted) _snack(context, 'Contraseña actualizada.');
-  }
-
-  Future<void> _elevate(BuildContext context, WidgetRef ref) async {
-    var mustChange = false;
-    final ok = await showFormDialog(
-      context,
-      title: 'Convertirme en administrador',
-      submitLabel: 'Confirmar',
-      fieldCount: 1,
-      fields: (c) => [
-        const Text('Escribe la Master Password que te compartió un administrador.'),
-        PasswordField(
-          key: const Key('elevate_master'),
-          controller: c[0],
-          label: 'Master Password',
-          textInputAction: TextInputAction.done,
-          autofillHints: const [],
-          validator: (v) => validateRequired(v, 'Escribe la Master Password.'),
-        ),
-      ],
-      onSubmit: (v) async => mustChange = await _auth(ref).elevate(v[0]),
-    );
-    // Si hay que cambiar la Master Password, el router lleva a esa pantalla (que ya lo
-    // explica); un aviso ahí taparía el botón Guardar.
-    if (ok && !mustChange && context.mounted) _snack(context, 'Ahora eres administrador.');
   }
 
   Future<void> _pickTheme(BuildContext context, WidgetRef ref, ThemeMode current) async {
@@ -373,5 +350,37 @@ class _Section extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Diálogo "Convertirme en administrador" (Perfil y pantalla de cuenta pendiente).
+/// Una cuenta pendiente queda además aprobada.
+Future<void> elevateWithMasterPassword(BuildContext context, WidgetRef ref) async {
+  var mustChange = false;
+  final ok = await showFormDialog(
+    context,
+    title: 'Convertirme en administrador',
+    submitLabel: 'Confirmar',
+    fieldCount: 1,
+    fields: (c) => [
+      const Text('Escribe la Master Password que te compartió un administrador.'),
+      PasswordField(
+        key: const Key('elevate_master'),
+        controller: c[0],
+        label: 'Master Password',
+        textInputAction: TextInputAction.done,
+        autofillHints: const [],
+        validator: (v) => validateRequired(v, 'Escribe la Master Password.'),
+      ),
+    ],
+    onSubmit: (v) async =>
+        mustChange = await ref.read(authControllerProvider.notifier).elevate(v[0]),
+  );
+  // Si hay que cambiar la Master Password, el router lleva a esa pantalla (que ya lo
+  // explica); un aviso ahí taparía el botón Guardar.
+  if (ok && !mustChange && context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Ahora eres administrador.')));
   }
 }

@@ -58,6 +58,10 @@ class RealtimeController extends Notifier<RealtimeStatus> {
     _sub = ref.read(realtimeSourceProvider).connect().listen(
       (event) {
         if (event.type == 'ping') return;
+        // Cambió la propia cuenta (aprobada, deshabilitada, sin rol admin…): revalidarla.
+        if (event.type == 'session') {
+          ref.read(authControllerProvider.notifier).revalidate();
+        }
         if (event.type == 'ready') {
           _attempt = 0;
           state = RealtimeStatus.connected;

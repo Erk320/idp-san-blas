@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:idp_san_blas/core/widgets/idp_logo.dart';
+import 'package:idp_san_blas/features/admin/data/admin_models.dart';
 import 'package:idp_san_blas/features/announcements/data/announcement.dart';
 import 'package:idp_san_blas/features/comments/data/comment.dart';
 
@@ -143,6 +145,66 @@ void main() {
         await tester.scrollUntilVisible(find.byKey(const Key('announcement_publish')), 150,
             scrollable: find.byType(Scrollable).last);
         await tester.pumpAndSettle();
+      });
+
+      testWidgets('cuenta pendiente sin recortes', (tester) async {
+        configure(tester, device);
+        await pumpApp(
+          tester,
+          FakeAuthRepository(signedInAs: testUser.copyWith(status: 'pending')),
+        );
+        _expectBelowNotch(tester, find.byType(IdpLogo), device);
+        await tester.scrollUntilVisible(find.byKey(const Key('pending_logout')), 100);
+        expect(tester.getSize(find.byKey(const Key('pending_logout'))).height,
+            greaterThanOrEqualTo(48));
+      });
+
+      testWidgets('panel de administración sin recortes', (tester) async {
+        configure(tester, device);
+        final admin = FakeAdminRepository(
+          users: [
+            managedUser('a1', 'pastor', displayName: 'Pastor Juan', role: 'admin'),
+            managedUser('u5', 'nuevo_con_nombre_largo',
+                displayName: 'Músico con un nombre bastante largo', status: 'pending'),
+            managedUser('u6', 'deshabilitado', status: 'disabled', role: 'admin'),
+          ],
+          trash: [
+            TrashedSong(
+              id: 's9',
+              title: 'Una alabanza con un título muy largo para la papelera',
+              author: 'Autor desconocido',
+              originalKey: 'C#m',
+              deletedAt: DateTime(2026, 12, 1),
+            ),
+          ],
+          audit: [
+            AuditEntry(
+              id: 'e1',
+              action: 'setlist.items',
+              targetLabel: 'Culto de domingo por la mañana con santa cena',
+              createdAt: DateTime(2026, 12, 5, 9, 30),
+              actorName: 'Pastor Juan',
+            ),
+          ],
+        );
+        await pumpApp(tester, FakeAuthRepository(signedInAs: testAdmin), admin: admin);
+        await tapOn(tester, find.widgetWithText(NavigationDestination, 'Perfil'));
+        await tester.scrollUntilVisible(find.byKey(const Key('profile_admin_panel')), 150);
+        await tapOn(tester, find.byKey(const Key('profile_admin_panel')));
+        _expectBelowNotch(tester, find.text('Administración').first, device);
+
+        await tapOn(tester, find.byKey(const Key('admin_users')));
+        _expectBelowNotch(tester, find.text('Usuarios').first, device);
+        expect(tester.getSize(find.byKey(const Key('approve_nuevo_con_nombre_largo'))).height,
+            greaterThanOrEqualTo(48));
+        await tapOn(tester, find.byType(BackButton).last);
+
+        await tapOn(tester, find.byKey(const Key('admin_trash')));
+        expect(find.textContaining('Una alabanza con un título'), findsOneWidget);
+        await tapOn(tester, find.byType(BackButton).last);
+
+        await tapOn(tester, find.byKey(const Key('admin_audit')));
+        expect(find.textContaining('cambió las alabanzas del setlist'), findsOneWidget);
       });
     });
   }
