@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Role, User } from '@prisma/client';
 import { Request } from 'express';
 import { Errors } from '../common/app-error';
-import { IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
+import { ALLOW_PENDING_KEY, IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
 import { SessionService } from './session.service';
 import { TokensService } from './tokens.service';
 
@@ -30,7 +30,15 @@ export class JwtAuthGuard implements CanActivate {
     if (scheme !== 'Bearer' || !token) throw Errors.sesionInvalida();
 
     const payload = await this.tokens.verify(token, 'access');
-    req.user = await this.sessions.resolve(payload);
+    const user = await this.sessions.resolve(payload);
+    if (user.status === 'pending') {
+      const allowed = this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_KEY, [
+        ctx.getHandler(),
+        ctx.getClass(),
+      ]);
+      if (!allowed) throw Errors.cuentaPendiente();
+    }
+    req.user = user;
     return true;
   }
 }

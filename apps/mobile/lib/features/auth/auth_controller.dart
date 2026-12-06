@@ -117,6 +117,23 @@ class AuthController extends Notifier<AuthState> {
     state = const SignedOut();
   }
 
+  /// Vuelve a pedir la cuenta al servidor (p. ej. un admin la aprobó, la deshabilitó o le
+  /// quitó el rol). Si el servidor ya no acepta la sesión, el cliente HTTP la cierra.
+  Future<void> revalidate() async {
+    if (state is! SignedIn) return;
+    final repo = ref.read(authRepositoryProvider);
+    try {
+      final user = await repo.me();
+      await repo.cacheUser(user);
+      if (state is SignedIn) state = SignedIn(user);
+    } on ApiException catch (e) {
+      if (!e.isNetwork && state is SignedIn) {
+        await repo.clearSession();
+        state = SignedOut(message: e.message);
+      }
+    }
+  }
+
   /// Lo llama el cliente HTTP cuando el servidor rechaza la sesión.
   void sessionExpired() {
     if (state is SignedIn) {

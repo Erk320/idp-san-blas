@@ -286,6 +286,52 @@ void main() {
       expect(find.byKey(const Key('play_setlist')), findsOneWidget);
     });
 
+    testWidgets('mensajes sin leer del setlist: aviso en la pestaña, la lista y el chat',
+        (tester) async {
+      const target = CommentTarget.setlist('sl1');
+      final repo = FakeCommunicationRepository()..unreadSetlists['sl1'] = 2;
+      final realtime = FakeRealtimeSource();
+      await pumpApp(tester, FakeAuthRepository(signedInAs: testUser),
+          communication: repo, realtime: realtime);
+
+      Finder badge(String key) => find.byKey(Key(key));
+      String label(String key) =>
+          (tester.widget<Badge>(badge(key)).label! as Text).data!;
+      expect(label('setlists_unread_badge'), '2');
+
+      await openTab(tester, 'Setlists');
+      expect(badge('chat_unread_sl1'), findsOneWidget, reason: 'en la lista');
+      expect(find.byKey(const Key('list_chat_unread_sl2')), findsNothing);
+
+      await tapOn(tester, find.text('Culto dom 13 dic'));
+      expect(find.descendant(
+        of: find.byKey(const Key('setlist_chat')),
+        matching: badge('chat_unread_sl1'),
+      ), findsOneWidget);
+
+      // Abrir el chat lo marca como leído y apaga los avisos.
+      await tapOn(tester, find.byKey(const Key('setlist_chat')));
+      expect(repo.readMarks, ['setlist:sl1']);
+      // Con el chat abierto, lo que llega también queda leído.
+      final live = repo.seed(target, 'Llego 10 min tarde');
+      realtime.emit('comment', {'action': 'created', 'comment': commentJson(live)});
+      await tester.pumpAndSettle();
+      expect(find.text('Llego 10 min tarde'), findsOneWidget);
+      expect(repo.readMarks, ['setlist:sl1', 'setlist:sl1']);
+
+      await tapOn(tester, find.byType(BackButton));
+      expect(badge('chat_unread_sl1'), findsNothing);
+      expect(badge('setlists_unread_badge'), findsNothing);
+
+      // Con el chat cerrado, un mensaje nuevo vuelve a encender el aviso en vivo.
+      repo.unreadSetlists['sl1'] = 1;
+      final other = repo.seed(target, '¿Ensayamos el sábado?');
+      realtime.emit('comment', {'action': 'created', 'comment': commentJson(other)});
+      await tester.pumpAndSettle();
+      expect(label('chat_unread_sl1'), '1');
+      expect(label('setlists_unread_badge'), '1');
+    });
+
     testWidgets('el día del calendario tiene su conversación', (tester) async {
       final repo = FakeCommunicationRepository();
       repo.seed(const CommentTarget.day('2026-12-13'), 'Traigo el cajón');

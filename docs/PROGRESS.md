@@ -71,7 +71,7 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Verificado en teléfonos: setlist creado desde un día aparece en Setlists con su fecha (criterio de la fase)
 - [x] Logo vectorial en el color del tema; recuperación de la Master Password con `RESET_MASTER_PASSWORD`
 
-## Fase 5 — Comunicación (en revisión)
+## Fase 5 — Comunicación (completa)
 
 - [x] API Comentarios: `GET /comments` (paginado con cursor), `POST` (con `clientId` para reenvíos sin duplicar), `PATCH` (autor), `DELETE` (autor o admin, auditado)
 - [x] API Comunicados: lista con leído/no leído, `unread-count`, publicar (admin), marcar leído
@@ -83,4 +83,15 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Ícono de Comunicados con número y pulso mientras haya no leídos
 - [x] Avatares: dibujos propios de instrumentos (guitarra, piano, micrófono, batería, bajo, violín) más paloma, cruz y nota
 - [x] Pruebas: e2e (dos clientes reciben el mismo comentario por SSE, permisos, outbox, comunicados) y widget (chat en vivo, outbox, reconexión, comunicados, matriz de pantallas con teclado abierto)
-- [ ] Verificar en teléfonos: dos teléfonos ven el mismo mensaje sin recargar (criterio de la fase)
+- [x] Verificado en teléfonos: dos teléfonos ven el mismo mensaje sin recargar (criterio de la fase)
+
+## Fase 6 — Administración (en revisión)
+
+- [x] Aprobación de cuentas nuevas: se registran como pendientes (`status = pending`) y no ven nada del equipo (`403 CUENTA_PENDIENTE`) hasta que un admin las apruebe; con la Master Password quedan aprobadas y admin (así entra el primer usuario)
+- [x] API: papelera de alabanzas (`GET /songs/trash`, `POST /songs/:id/restore`), auditoría con nombres legibles (`targetLabel`) y nuevas acciones `user.approve` y `song.restore`
+- [x] Sesión en vivo: al aprobar, deshabilitar, quitar admin o eliminar una cuenta, la API envía el evento `session` a ese usuario y cierra su stream; su app revalida y, si ya no tiene acceso, vuelve al login (criterio de la fase); los admins reciben `users` para actualizar la lista
+- [x] App: pantalla "Tu cuenta espera la aprobación" (Revisar de nuevo, Master Password, Cerrar sesión) que entra sola al ser aprobada
+- [x] Panel de administración (Perfil): Usuarios (pendientes primero con Aprobar/Rechazar; Deshabilitar/Habilitar, Quitar admin, Eliminar con confirmación), Papelera (Restaurar), Auditoría ("Ver más") y Cambiar Master Password; aviso con el número de cuentas pendientes
+- [x] Pruebas: e2e (pendiente sin acceso, aviso a admins, aprobación en vivo, deshabilitado pierde la sesión y el stream, quitar admin, papelera, auditoría) y widget (flujo pendiente, sesión revocada en vivo, usuarios, papelera, auditoría, redirecciones, matriz de pantallas)
+- [x] Agregado: mensajes sin leer en los chats de setlists (como Comunicados): número con pulso en la pestaña Setlists, en cada setlist de la lista y en su ícono de chat; se apagan al abrir el chat (`GET /comments/unread`, `POST /comments/read`)
+- [ ] Verificar en teléfonos: usuario deshabilitado pierde la sesión de inmediato (criterio de la fase)

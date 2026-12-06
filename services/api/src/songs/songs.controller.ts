@@ -14,7 +14,14 @@ import {
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { User } from '@prisma/client';
 import { CurrentUser, Roles } from '../auth/decorators';
-import { CreateSongDto, SongDto, SongQueryDto, SongSummaryDto, UpdateSongDto } from './songs.dto';
+import {
+  CreateSongDto,
+  SongDto,
+  SongQueryDto,
+  SongSummaryDto,
+  TrashedSongDto,
+  UpdateSongDto,
+} from './songs.dto';
 import { SongsService } from './songs.service';
 
 const uuid = new ParseUUIDPipe({ errorHttpStatusCode: HttpStatus.NOT_FOUND });
@@ -29,6 +36,22 @@ export class SongsController {
   @ApiOkResponse({ type: [SongSummaryDto] })
   list(@Query() query: SongQueryDto): Promise<SongSummaryDto[]> {
     return this.songs.list(query);
+  }
+
+  /** Antes de `:id` para que "trash" no se tome como id. */
+  @Get('trash')
+  @Roles('admin')
+  @ApiOkResponse({ type: [TrashedSongDto] })
+  trash(): Promise<TrashedSongDto[]> {
+    return this.songs.trash();
+  }
+
+  @Post(':id/restore')
+  @Roles('admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SongDto })
+  restore(@CurrentUser() actor: User, @Param('id', uuid) id: string): Promise<SongDto> {
+    return this.songs.restore(actor, id);
   }
 
   @Get(':id')

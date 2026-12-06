@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { User } from '@prisma/client';
 import { AuthResponseDto, LoginDto, RefreshDto, RegisterDto } from './auth.dto';
 import { AuthService } from './auth.service';
-import { ClientIp, CurrentUser, Public } from './decorators';
+import { AllowPending, ClientIp, CurrentUser, Public } from './decorators';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -34,6 +34,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @AllowPending()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
   logout(@CurrentUser() user: User): Promise<void> {

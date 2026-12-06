@@ -95,3 +95,17 @@ export class CommentEventDto {
     'created' | 'updated' | 'deleted';
   @ApiProperty({ type: CommentDto }) comment: CommentDto;
 }
+
+export class UnreadQueryDto {
+  @ApiProperty({ enum: CommentTarget })
+  @IsEnum(CommentTarget, { message: TARGET_MSG })
+  targetType: CommentTarget;
+}
+
+export class CommentUnreadDto {
+  @ApiProperty()
+  targetId: string;
+
+  @ApiProperty({ description: 'Comentarios de otros desde la última vez que se abrió el chat' })
+  count: number;
+}

@@ -5,8 +5,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TokenPayload } from './tokens.service';
 
 /**
- * Valida que el usuario de un token siga existiendo, activo y con la misma
+ * Valida que el usuario de un token siga existiendo, no deshabilitado y con la misma
  * `token_version`. Así, deshabilitar o cambiar contraseña corta la sesión al instante.
+ * Las cuentas pendientes pasan: el guard decide qué rutas pueden usar.
  */
 @Injectable()
 export class SessionService {
@@ -17,7 +18,7 @@ export class SessionService {
     if (!user || user.deletedAt || user.tokenVersion !== payload.ver) {
       throw Errors.sesionInvalida();
     }
-    if (user.status !== 'active') throw Errors.cuentaDeshabilitada();
+    if (user.status === 'disabled') throw Errors.cuentaDeshabilitada();
     return user;
   }
 }

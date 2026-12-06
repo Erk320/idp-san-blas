@@ -31,8 +31,8 @@ class AppShell extends ConsumerWidget {
             label: 'Inicio',
           ),
           NavigationDestination(
-            icon: Icon(Icons.queue_music_outlined),
-            selectedIcon: Icon(Icons.queue_music),
+            icon: SetlistsNavIcon(selected: false),
+            selectedIcon: SetlistsNavIcon(selected: true),
             label: 'Setlists',
           ),
           NavigationDestination(

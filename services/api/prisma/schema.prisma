@@ -17,6 +17,8 @@ enum Role {
 enum UserStatus {
   active
   disabled
+  // Registrado, esperando que un admin lo apruebe (o que use la Master Password)
+  pending
 }
 
 enum SetlistSource {
@@ -48,6 +50,7 @@ model User {
   comments          Comment[]
   announcements     Announcement[]
   announcementReads AnnouncementRead[]
+  commentReads      CommentRead[]
   auditLogs         AuditLog[]
 
   @@map("users")
@@ -142,6 +145,19 @@ model Comment {
   @@unique([userId, clientId])
   @@index([targetType, targetId, createdAt])
   @@map("comments")
+}
+
+/// Hasta cuándo leyó cada usuario cada conversación (para los avisos de no leídos).
+model CommentRead {
+  userId     String        @map("user_id") @db.Uuid
+  targetType CommentTarget @map("target_type")
+  targetId   String        @map("target_id")
+  lastReadAt DateTime      @default(now()) @map("last_read_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, targetType, targetId])
+  @@map("comment_reads")
 }
 
 model Announcement {

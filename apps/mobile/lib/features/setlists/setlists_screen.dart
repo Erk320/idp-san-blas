@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/dates.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
+import '../announcements/pulsing_badge.dart';
 import '../auth/auth_controller.dart';
+import '../comments/comments_providers.dart';
 import 'data/setlist.dart';
 import 'planning_providers.dart';
 import 'widgets/date_chip.dart';
@@ -130,8 +132,33 @@ class _SetlistTile extends StatelessWidget {
           ],
         ),
       ),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ChatUnread(setlist.id),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
       onTap: () => context.go('/setlists/${setlist.id}'),
+    );
+  }
+}
+
+/// En la lista: ícono de chat solo si hay mensajes sin leer.
+class _ChatUnread extends ConsumerWidget {
+  const _ChatUnread(this.setlistId);
+
+  final String setlistId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(
+      setlistChatUnreadProvider.select((u) => u.valueOrNull?[setlistId] ?? 0),
+    );
+    if (count == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: SetlistChatIcon(key: Key('list_chat_unread_$setlistId'), setlistId: setlistId),
     );
   }
 }

@@ -1,87 +1,9 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import http from 'http';
 import { AddressInfo } from 'net';
 import request from 'supertest';
 import { bearer, createApp, register, resetDatabase, Session } from './helpers';
-
-interface SseEvent {
-  type: string;
-  data: unknown;
-}
-
-/** Cliente SSE mínimo para las pruebas: guarda los eventos y permite esperar uno. */
-class SseClient {
-  readonly events: SseEvent[] = [];
-  private waiters: { match: (e: SseEvent) => boolean; resolve: (e: SseEvent) => void }[] = [];
-  private req?: http.ClientRequest;
-  status?: number;
-
-  open(port: number, token?: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.req = http.get(
-        {
-          host: '127.0.0.1',
-          port,
-          path: '/api/v1/stream',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        },
-        (res) => {
-          this.status = res.statusCode;
-          res.setEncoding('utf8');
-          let buffer = '';
-          res.on('data', (chunk: string) => {
-            buffer += chunk;
-            let end: number;
-            while ((end = buffer.indexOf('\n\n')) >= 0) {
-              this.parse(buffer.slice(0, end));
-              buffer = buffer.slice(end + 2);
-            }
-          });
-          resolve();
-        },
-      );
-      this.req.on('error', (err) => {
-        if (!this.status) reject(err);
-      });
-    });
-  }
-
-  private parse(block: string) {
-    let type = 'message';
-    let data = '';
-    for (const line of block.split('\n')) {
-      if (line.startsWith('event:')) type = line.slice(6).trim();
-      if (line.startsWith('data:')) data += line.slice(5).trim();
-    }
-    const event = { type, data: data ? JSON.parse(data) : null };
-    this.events.push(event);
-    this.waiters = this.waiters.filter((w) => {
-      if (!w.match(event)) return true;
-      w.resolve(event);
-      return false;
-    });
-  }
-
-  waitFor(match: (e: SseEvent) => boolean, ms = 5000): Promise<SseEvent> {
-    const found = this.events.find(match);
-    if (found) return Promise.resolve(found);
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('No llegó el evento SSE')), ms);
-      this.waiters.push({
-        match,
-        resolve: (e) => {
-          clearTimeout(timer);
-          resolve(e);
-        },
-      });
-    });
-  }
-
-  close() {
-    this.req?.destroy();
-  }
-}
+import { SseClient } from './sse-client';
 
 describe('Comentarios, comunicados y tiempo real (e2e)', () => {
   let app: INestApplication;
@@ -310,6 +232,57 @@ describe('Comentarios, comunicados y tiempo real (e2e)', () => {
         .set(bearer(bob))
         .expect(200);
       expect(list.body.items).toHaveLength(1);
+    });
+  });
+
+  describe('no leídos por conversación', () => {
+    it('cuenta los comentarios de otros hasta abrir el chat', async () => {
+      const id = (
+        await api.post('/api/v1/setlists').set(bearer(admin)).send({ name: 'Ensayo' }).expect(201)
+      ).body.id;
+      const unread = async (s: Session) =>
+        (
+          await api
+            .get('/api/v1/comments/unread')
+            .query({ targetType: 'setlist' })
+            .set(bearer(s))
+            .expect(200)
+        ).body.find((u: { targetId: string }) => u.targetId === id)?.count ?? 0;
+      const read = (s: Session) =>
+        api
+          .post('/api/v1/comments/read')
+          .set(bearer(s))
+          .send({ targetType: 'setlist', targetId: id })
+          .expect(204);
+
+      await post(admin, { targetType: 'setlist', targetId: id, body: 'uno' }).expect(201);
+      await post(admin, { targetType: 'setlist', targetId: id, body: 'dos' }).expect(201);
+      expect(await unread(bob)).toBe(2);
+      expect(await unread(admin)).toBe(0); // los propios no cuentan
+
+      await read(bob);
+      expect(await unread(bob)).toBe(0);
+      await read(bob); // marcar dos veces no falla
+
+      await new Promise((r) => setTimeout(r, 5));
+      const tres = await post(admin, { targetType: 'setlist', targetId: id, body: 'tres' }).expect(
+        201,
+      );
+      expect(await unread(bob)).toBe(1);
+      await api.delete(`/api/v1/comments/${tres.body.id}`).set(bearer(admin)).expect(204);
+      expect(await unread(bob)).toBe(0); // los borrados no cuentan
+
+      const bad = await api
+        .post('/api/v1/comments/read')
+        .set(bearer(bob))
+        .send({ targetType: 'setlist', targetId: randomUUID() })
+        .expect(404);
+      expect(bad.body.code).toBe('SETLIST_NO_ENCONTRADO');
+      await api
+        .get('/api/v1/comments/unread')
+        .query({ targetType: 'grupo' })
+        .set(bearer(bob))
+        .expect(400);
     });
   });
 

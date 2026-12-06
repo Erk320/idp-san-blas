@@ -39,3 +39,10 @@
 | 35 | ¿Cuándo se marca un comunicado como leído? | Al abrirlo (tocar la tarjeta) o con "Marcar todo como leído". El autor lo tiene leído al publicarlo. El conteo llega en vivo y además se consulta cada minuto. |
 | 36 | ¿Notificaciones push (FCM)? | Opcionales en el plan: no se incluyen en esta fase. |
 | 37 | ¿El stream sigue si vence el token de acceso? | Sí: la sesión se valida al conectar. Cortar el stream de una cuenta deshabilitada queda para la Fase 6. |
+| 38 | ¿Quién puede entrar con el APK? | Cualquiera puede registrarse, pero la cuenta queda pendiente y no ve nada del equipo hasta que un admin la apruebe (pedido del usuario en la Fase 6). Las cuentas que ya existían siguen activas. |
+| 39 | ¿Cómo entra el primer usuario si nadie puede aprobarlo? | Con la Master Password ("Soy administrador" en la pantalla de espera): la cuenta queda aprobada y admin. |
+| 40 | ¿Rechazar una cuenta pendiente? | La elimina (borrado suave); el ID queda libre y la persona puede volver a registrarse. |
+| 41 | ¿Papelera: se puede vaciar o borrar para siempre? | No: solo listar y restaurar. Sin borrado definitivo para no perder letras por error. |
+| 42 | ¿Qué ve un admin sobre su propia cuenta en Usuarios? | Sin acciones (marcada "tú"); se cambia desde Perfil. La API además impide dejar la app sin un admin activo (`ULTIMO_ADMIN`). |
+| 43 | ¿Qué pasa en el teléfono de un usuario deshabilitado o eliminado? | Recibe el aviso en vivo y vuelve al login con el mensaje de la API. Si no estaba conectado, su próxima petición falla con sesión inválida y también vuelve al login. |
+| 44 | ¿Qué cuenta como mensaje sin leer en un chat de setlist? | Comentarios de otros (no borrados) posteriores a la última vez que se abrió ese chat; la marca se guarda en el servidor (`comment_reads`), así que vale para todos los teléfonos de la cuenta. Sin marca previa cuentan todos. El aviso se muestra en la pestaña Setlists (total), en la lista y en el ícono de chat. Alabanzas y días también guardan la marca, pero por ahora sin aviso. |

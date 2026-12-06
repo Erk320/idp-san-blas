@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestj
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { User } from '@prisma/client';
 import { AuthResponseDto } from '../auth/auth.dto';
-import { ClientIp, CurrentUser } from '../auth/decorators';
+import { AllowPending, ClientIp, CurrentUser } from '../auth/decorators';
 import { UserDto } from '../common/user.dto';
 import {
   ChangePasswordDto,
@@ -15,6 +15,7 @@ import { MeService } from './me.service';
 
 @ApiTags('Mi cuenta')
 @ApiBearerAuth()
+@AllowPending()
 @Controller('me')
 export class MeController {
   constructor(private readonly me: MeService) {}

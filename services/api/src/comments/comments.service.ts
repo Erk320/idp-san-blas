@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, User } from '@prisma/client';
+import { CommentTarget, Prisma, User } from '@prisma/client';
 import { AuditService } from '../common/audit.service';
 import { Errors, isUniqueViolation } from '../common/app-error';
 import { DEFAULT_AVATAR_KEY } from '../common/avatars';
@@ -12,6 +12,7 @@ import {
   CommentPageDto,
   CommentsQueryDto,
   CommentTargetDto,
+  CommentUnreadDto,
   CreateCommentDto,
   DEFAULT_PAGE,
   UpdateCommentDto,
@@ -62,6 +63,43 @@ export class CommentsService {
     private readonly audit: AuditService,
     private readonly realtime: RealtimeService,
   ) {}
+
+  /**
+   * Conversaciones de un tipo con comentarios de otros sin leer (solo las que tienen alguno).
+   * Sin marca de lectura, cuentan todos los comentarios de otros.
+   */
+  async unread(user: User, targetType: CommentTarget): Promise<CommentUnreadDto[]> {
+    return this.prisma.$queryRaw<CommentUnreadDto[]>`
+      SELECT c.target_id AS "targetId", COUNT(*)::int AS "count"
+      FROM comments c
+      LEFT JOIN comment_reads r
+        ON r.user_id = ${user.id}::uuid
+       AND r.target_type = c.target_type
+       AND r.target_id = c.target_id
+      WHERE c.target_type = ${targetType}::"CommentTarget"
+        AND c.deleted_at IS NULL
+        AND c.user_id <> ${user.id}::uuid
+        AND (r.last_read_at IS NULL OR c.created_at > r.last_read_at)
+      GROUP BY c.target_id
+      ORDER BY c.target_id`;
+  }
+
+  /** Marca la conversación como leída hasta ahora. */
+  async markRead(user: User, target: CommentTargetDto): Promise<void> {
+    await this.checkTarget(target, false);
+    const lastReadAt = new Date();
+    await this.prisma.commentRead.upsert({
+      where: {
+        userId_targetType_targetId: {
+          userId: user.id,
+          targetType: target.targetType,
+          targetId: target.targetId,
+        },
+      },
+      create: { userId: user.id, ...target, lastReadAt },
+      update: { lastReadAt },
+    });
+  }
 
   /** Página de comentarios, del más nuevo al más antiguo. */
   async list(query: CommentsQueryDto): Promise<CommentPageDto> {

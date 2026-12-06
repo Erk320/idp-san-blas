@@ -5,7 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../features/announcements/announcement_editor_screen.dart';
 import '../features/announcements/announcements_screen.dart';
 import '../features/auth/auth_controller.dart';
+import '../features/admin/admin_panel_screen.dart';
+import '../features/admin/audit_screen.dart';
+import '../features/admin/trash_screen.dart';
+import '../features/admin/users_screen.dart';
 import '../features/auth/login_screen.dart';
+import '../features/auth/pending_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/calendar/calendar_screen.dart';
@@ -36,7 +41,14 @@ String? authRedirect(AuthState auth, String location) {
       if (user.isAdmin && user.mustChangeMasterPassword) {
         return location == '/master-password' ? null : '/master-password';
       }
-      if (_publicRoutes.contains(location) || location == '/cargando') return '/inicio';
+      // Cuenta nueva sin aprobar: solo la pantalla de espera.
+      if (user.isPending) return location == '/pendiente' ? null : '/pendiente';
+      if (_publicRoutes.contains(location) ||
+          location == '/cargando' ||
+          location == '/pendiente') {
+        return '/inicio';
+      }
+      if (!user.isAdmin && location.startsWith('/perfil/admin')) return '/perfil';
       // Los editores (alabanzas y setlists) son solo para administradores.
       if (!user.isAdmin && _isEditor(location)) {
         if (location.startsWith('/setlists')) return '/setlists';
@@ -65,6 +77,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cargando', builder: (context, state) => const SplashScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/registro', builder: (context, state) => const RegisterScreen()),
+      GoRoute(path: '/pendiente', builder: (context, state) => const PendingScreen()),
       GoRoute(
         path: '/master-password',
         builder: (context, state) => const MasterPasswordScreen(),
@@ -149,7 +162,30 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/perfil', builder: (context, state) => const ProfileScreen()),
+            GoRoute(
+              path: '/perfil',
+              builder: (context, state) => const ProfileScreen(),
+              routes: [
+                GoRoute(
+                  path: 'admin',
+                  builder: (context, state) => const AdminPanelScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'usuarios',
+                      builder: (context, state) => const UsersScreen(),
+                    ),
+                    GoRoute(
+                      path: 'papelera',
+                      builder: (context, state) => const TrashScreen(),
+                    ),
+                    GoRoute(
+                      path: 'auditoria',
+                      builder: (context, state) => const AuditScreen(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ]),
         ],
       ),

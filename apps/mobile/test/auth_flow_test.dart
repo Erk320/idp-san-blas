@@ -36,7 +36,7 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testWidgets('registro: valida, elige avatar y entra', (tester) async {
+  testWidgets('registro: valida, elige avatar y queda esperando aprobación', (tester) async {
     final repo = FakeAuthRepository();
     await pumpApp(tester, repo);
 
@@ -63,6 +63,7 @@ void main() {
     await tapOn(tester, find.widgetWithText(FilledButton, 'Crear cuenta'));
 
     expect(repo.calls, contains('register:luis.bateria:drums_orange'));
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byKey(const Key('pending_title')), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 }

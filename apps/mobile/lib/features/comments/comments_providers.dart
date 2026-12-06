@@ -45,6 +45,55 @@ List<Comment> upsertComment(List<Comment> items, Comment c) {
   return [...rest]..insert(at < 0 ? rest.length : at, c);
 }
 
+/// Chats de setlists con mensajes sin leer: id del setlist → cantidad.
+/// Se actualiza con los avisos en vivo y, de respaldo, cada minuto.
+final setlistChatUnreadProvider =
+    AsyncNotifierProvider<SetlistChatUnreadController, Map<String, int>>(
+  SetlistChatUnreadController.new,
+);
+
+class SetlistChatUnreadController extends AsyncNotifier<Map<String, int>> {
+  var _seq = 0;
+
+  @override
+  Future<Map<String, int>> build() async {
+    final userId = ref.watch(currentUserProvider.select((u) => u?.id));
+    if (userId == null) return const {};
+    final sub = ref.watch(realtimeProvider.notifier).events.listen((event) {
+      if (event.type == 'ready' ||
+          event.type == 'comment' &&
+              (event.data['comment'] as Map?)?['targetType'] == 'setlist') {
+        refresh();
+      }
+    });
+    final timer = Timer.periodic(const Duration(seconds: 60), (_) => refresh());
+    ref.onDispose(() {
+      sub.cancel();
+      timer.cancel();
+    });
+    return ref.read(communicationRepositoryProvider).unreadComments('setlist');
+  }
+
+  /// Recarga; si se cruzan dos consultas, gana la última que empezó.
+  Future<void> refresh() async {
+    final seq = ++_seq;
+    try {
+      final counts = await ref.read(communicationRepositoryProvider).unreadComments('setlist');
+      if (seq == _seq) state = AsyncData(counts);
+    } on ApiException {
+      // Se reintenta con el próximo aviso o ciclo.
+    }
+  }
+
+  /// Al abrir el chat: el aviso se apaga enseguida, sin esperar a la API.
+  void clear(String setlistId) {
+    final current = state.valueOrNull;
+    if (current == null || !current.containsKey(setlistId)) return;
+    _seq++; // descarta una consulta en curso que aún lo contaría
+    state = AsyncData({...current}..remove(setlistId));
+  }
+}
+
 final commentThreadProvider = AsyncNotifierProvider.autoDispose
     .family<CommentThreadController, CommentThreadState, CommentTarget>(
   CommentThreadController.new,
@@ -73,7 +122,20 @@ class CommentThreadController
       _poll?.cancel();
     });
     final page = await _repo.comments(target);
+    _markRead();
     return CommentThreadState(items: page.items, nextCursor: page.nextCursor);
+  }
+
+  /// La conversación está abierta: lo que llega ya se considera leído.
+  Future<void> _markRead() async {
+    final unread = arg.type == 'setlist' ? ref.read(setlistChatUnreadProvider.notifier) : null;
+    unread?.clear(arg.id);
+    try {
+      await _repo.markCommentsRead(arg);
+    } on ApiException {
+      return; // Queda como no leído hasta la próxima vez que se abra.
+    }
+    await unread?.refresh();
   }
 
   void _setPolling(bool on) {
@@ -91,6 +153,8 @@ class CommentThreadController
   void _apply(CommentEvent event) {
     final current = state.valueOrNull;
     if (current == null || event.comment.target != arg) return;
+    final mine = event.comment.author.id == ref.read(currentUserProvider)?.id;
+    if (event.action == 'created' && !mine) _markRead();
     final items = event.action == 'deleted'
         ? [for (final c in current.items) if (c.id != event.comment.id) c]
         : upsertComment(current.items, event.comment);

@@ -5,6 +5,7 @@ import { CurrentUser, Roles } from '../auth/decorators';
 import { AuditService } from '../common/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditPageDto, AuditQueryDto, ChangeMasterPasswordDto } from './admin.dto';
+import { auditTargetLabels, labelFor } from './audit-labels';
 import { MasterPasswordService } from './master-password.service';
 
 @ApiTags('Admin')
@@ -40,10 +41,16 @@ export class AdminController {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: { actor: { select: { id: true, username: true, displayName: true } } },
     });
-    const items = rows.slice(0, limit).map((r) => ({
+    const page = rows.slice(0, limit);
+    const labels = await auditTargetLabels(
+      this.prisma,
+      page.map((r) => r.target),
+    );
+    const items = page.map((r) => ({
       id: r.id,
       action: r.action,
       target: r.target,
+      targetLabel: labelFor(labels, r.target),
       createdAt: r.createdAt,
       actor: r.actor,
     }));

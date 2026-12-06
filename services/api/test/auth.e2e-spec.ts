@@ -33,6 +33,7 @@ describe('Auth, perfil y permisos (e2e)', () => {
       expect(res.body.user).toMatchObject({
         username: 'ana',
         role: 'user',
+        status: 'pending',
         avatarKey: 'guitar_blue',
       });
       expect(res.body.user.passwordHash).toBeUndefined();

@@ -109,6 +109,25 @@ export class SongQueryDto {
   key?: string;
 }
 
+/** Alabanza en la papelera. */
+export class TrashedSongDto {
+  @ApiProperty() id: string;
+  @ApiProperty() title: string;
+  @ApiPropertyOptional() author: string | null;
+  @ApiProperty() originalKey: string;
+  @ApiProperty() deletedAt: Date;
+
+  static from(s: Song): TrashedSongDto {
+    return {
+      id: s.id,
+      title: s.title,
+      author: s.author,
+      originalKey: s.originalKey,
+      deletedAt: s.deletedAt!,
+    };
+  }
+}
+
 export class SongSummaryDto {
   @ApiProperty() id: string;
   @ApiProperty() title: string;

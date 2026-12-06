@@ -4,6 +4,7 @@ import { AuditService } from '../common/audit.service';
 import { Errors } from '../common/app-error';
 import { UserDto } from '../common/user.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeService } from '../realtime/realtime.service';
 
 type Tx = Prisma.TransactionClient;
 
@@ -12,18 +13,22 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly realtime: RealtimeService,
   ) {}
 
+  /** Pendientes de aprobación primero; luego por nombre. */
   async list(): Promise<UserDto[]> {
     const users = await this.prisma.user.findMany({
       where: { deletedAt: null },
       orderBy: { displayName: 'asc' },
     });
-    return users.map(UserDto.from);
+    const pending = users.filter((u) => u.status === 'pending');
+    return [...pending, ...users.filter((u) => u.status !== 'pending')].map(UserDto.from);
   }
 
+  /** Aprueba (pendiente → activo), habilita o deshabilita. */
   async setStatus(actor: User, id: string, status: UserStatus): Promise<UserDto> {
-    return this.prisma.$transaction(async (tx) => {
+    const user = await this.prisma.$transaction(async (tx) => {
       const target = await this.findActive(tx, id);
       if (target.status === status) return UserDto.from(target);
       if (status === 'disabled') await this.ensureAnotherAdmin(tx, target);
@@ -36,18 +41,30 @@ export class UsersService {
           ...(status === 'disabled' ? { tokenVersion: { increment: 1 } } : {}),
         },
       });
-      await this.audit.log(
-        actor.id,
-        status === 'disabled' ? 'user.disable' : 'user.enable',
-        `user:${id}`,
-        tx,
-      );
+      const action =
+        status === 'disabled'
+          ? 'user.disable'
+          : target.status === 'pending'
+            ? 'user.approve'
+            : 'user.enable';
+      await this.audit.log(actor.id, action, `user:${id}`, tx);
       return UserDto.from(updated);
     });
+    this.sessionChanged(id);
+    return user;
+  }
+
+  /**
+   * Avisa en vivo al usuario que su cuenta cambió: la app revalida su sesión al instante
+   * (deshabilitado o eliminado → sale; aprobado o sin admin → se actualiza).
+   */
+  private sessionChanged(userId: string) {
+    this.realtime.emit('session', { userId });
+    this.realtime.emit('users', { action: 'changed', userId });
   }
 
   async removeAdmin(actor: User, id: string): Promise<UserDto> {
-    return this.prisma.$transaction(async (tx) => {
+    const user = await this.prisma.$transaction(async (tx) => {
       const target = await this.findActive(tx, id);
       if (target.role === 'user') return UserDto.from(target);
       await this.ensureAnotherAdmin(tx, target);
@@ -55,6 +72,8 @@ export class UsersService {
       await this.audit.log(actor.id, 'user.demote', `user:${id}`, tx);
       return UserDto.from(updated);
     });
+    this.sessionChanged(id);
+    return user;
   }
 
   /**
@@ -76,6 +95,7 @@ export class UsersService {
       });
       await this.audit.log(actor.id, 'user.delete', `user:${id}`, tx);
     });
+    this.sessionChanged(id);
   }
 
   private async findActive(tx: Tx, id: string): Promise<User> {
