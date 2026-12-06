@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720" width="600" height="720" role="img" aria-label="Alabanza San Blas Monochromatic Logo">
+  <defs>
+    
+    <path id="top-arc" d="M 75,268 A 245,245 0 0,1 525,268" />
+    <path id="bottom-arc" d="M 65,495 A 268,268 0 0,0 535,495" />
+
+    
+    <g id="flames-shape">
+      
+      <path d="M 284,548 C 218,495 162,422 166,332 C 169,276 205,232 232,190 C 244,171 247,152 243,134 C 266,154 278,182 274,214 C 270,242 246,266 244,302 C 241,365 268,452 288,548 Z" />
+      
+      <path d="M 316,548 C 382,495 438,422 434,332 C 431,276 395,232 368,190 C 356,171 353,152 357,134 C 334,154 322,182 326,214 C 330,242 354,266 356,302 C 359,365 332,452 312,548 Z" />
+    </g>
+
+    <g id="globe-lines" fill="none" stroke-linecap="round">
+      <ellipse cx="300" cy="355" rx="128" ry="88" stroke-width="7" />
+      
+      <path d="M 173,355 Q 300,370 427,355" stroke-width="5.5" />
+      <path d="M 193,314 Q 300,332 407,314" stroke-width="5.5" />
+      <path d="M 193,396 Q 300,414 407,396" stroke-width="5.5" />
+      
+      <path d="M 300,267 C 244,288 244,422 300,443" stroke-width="5.5" />
+      <path d="M 300,267 C 198,288 198,422 300,443" stroke-width="5.5" />
+      <path d="M 300,267 C 356,288 356,422 300,443" stroke-width="5.5" />
+      <path d="M 300,267 C 402,288 402,422 300,443" stroke-width="5.5" />
+    </g>
+
+    <g id="cross-shape">
+      <rect x="291" y="146" width="18" height="412" rx="2" />
+      <rect x="212" y="214" width="176" height="18" rx="2" />
+    </g>
+
+    <polygon id="star-shape" points="300,312 310,338 338,340 316,357 323,384 300,369 277,384 284,357 262,340 290,338" />
+
+    <path id="dove-emblem" d="M 224,352 C 228,352 231,355 231,360 L 231,364 C 237,358 246,356 253,360 C 259,364 261,372 257,379 C 254,383 248,382 248,377 C 248,372 244,369 239,370 C 234,371 231,376 231,382 L 231,404 C 231,408 228,411 224,411 C 220,411 217,408 217,404 L 217,382 C 217,376 214,371 209,370 C 204,369 200,372 200,377 C 200,382 194,383 191,379 C 187,372 189,364 195,360 C 202,356 211,358 217,364 L 217,360 C 217,355 220,352 224,352 Z" />
+
+    <g id="crown-emblem">
+      <path d="M 347,396 L 341,360 L 361,374 L 376,348 L 391,374 L 411,360 L 405,396 Z" />
+      <circle cx="341" cy="356" r="4.5" />
+      <circle cx="376" cy="343" r="5" />
+      <circle cx="411" cy="356" r="4.5" />
+      <ellipse cx="376" cy="404" rx="29" ry="5.5" />
+    </g>
+
+    <g id="guitar-body" transform="translate(132, 355) rotate(-17)">
+      
+      <rect x="-8" y="-128" width="16" height="26" rx="3" />
+      <circle cx="-11" cy="-122" r="2.5" />
+      <circle cx="-11" cy="-115" r="2.5" />
+      <circle cx="-11" cy="-108" r="2.5" />
+      <circle cx="11" cy="-122" r="2.5" />
+      <circle cx="11" cy="-115" r="2.5" />
+      <circle cx="11" cy="-108" r="2.5" />
+      <rect x="-5" y="-102" width="10" height="84" />
+      
+      <path d="M 0,-22 C 22,-22 30,-8 25,8 C 22,17 24,22 31,30 C 42,43 40,68 22,78 C 12,83 -12,83 -22,78 C -40,68 -42,43 -31,30 C -24,22 -22,17 -25,8 C -30,-8 -22,-22 0,-22 Z" />
+    </g>
+
+    <g id="drum-body" transform="translate(174, 444) rotate(-18)">
+      <path d="M -23,-14 L 23,-14 L 17,28 C 12,33 -12,33 -17,28 Z" />
+      <ellipse cx="0" cy="-14" rx="23" ry="8" />
+    </g>
+
+    
+    <mask id="emblem-mask">
+      <rect x="0" y="0" width="600" height="720" fill="black" />
+
+      
+      <path d="M 222,168 A 212,212 0 1,0 378,168" fill="none" stroke="white" stroke-width="11" stroke-linecap="round" />
+      <path d="M 228,183 A 196,196 0 1,0 372,183" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round" />
+
+      
+      <use href="#flames-shape" fill="white" />
+
+      
+      <use href="#globe-lines" stroke="black" stroke-width="14" />
+      <use href="#globe-lines" stroke="white" />
+
+      
+      <use href="#cross-shape" fill="black" stroke="black" stroke-width="10" stroke-linejoin="round" />
+      <use href="#cross-shape" fill="white" />
+
+      
+      <use href="#star-shape" fill="black" stroke="black" stroke-width="10" stroke-linejoin="round" />
+      <use href="#star-shape" fill="white" />
+
+      <use href="#dove-emblem" fill="black" stroke="black" stroke-width="9" stroke-linejoin="round" />
+      <use href="#dove-emblem" fill="white" />
+
+      <use href="#crown-emblem" fill="black" stroke="black" stroke-width="9" stroke-linejoin="round" />
+      <use href="#crown-emblem" fill="white" />
+      
+      <polygon points="376,371 381,379 376,387 371,379" fill="black" />
+
+      
+      <use href="#guitar-body" fill="black" stroke="black" stroke-width="10" stroke-linejoin="round" />
+      <use href="#guitar-body" fill="white" />
+      <g transform="translate(132, 355) rotate(-17)">
+        <circle cx="0" cy="14" r="11" fill="black" />
+        <rect x="-14" y="42" width="28" height="6" rx="2" fill="black" />
+        <line x1="-5" y1="-82" x2="5" y2="-82" stroke="black" stroke-width="2" />
+        <line x1="-5" y1="-64" x2="5" y2="-64" stroke="black" stroke-width="2" />
+        <line x1="-5" y1="-46" x2="5" y2="-46" stroke="black" stroke-width="2" />
+      </g>
+
+      
+      <use href="#drum-body" fill="black" stroke="black" stroke-width="9" stroke-linejoin="round" />
+      <use href="#drum-body" fill="white" />
+      <g transform="translate(174, 444) rotate(-18)">
+        <path d="M -23,-14 A 23,8 0 0,0 23,-14" fill="none" stroke="black" stroke-width="3" />
+        <line x1="-12" y1="-6" x2="-9" y2="29" stroke="black" stroke-width="2.5" />
+        <line x1="0" y1="-5" x2="0" y2="30" stroke="black" stroke-width="2.5" />
+        <line x1="12" y1="-6" x2="9" y2="29" stroke="black" stroke-width="2.5" />
+      </g>
+
+      
+      <g>
+        
+        <path d="M 432,312 L 474,304 A 188,188 0 0,1 372,536 L 352,496 A 144,144 0 0,0 432,312 Z" fill="black" stroke="black" stroke-width="10" stroke-linejoin="round" />
+        <path d="M 432,312 L 474,304 A 188,188 0 0,1 372,536 L 352,496 A 144,144 0 0,0 432,312 Z" fill="white" />
+
+        
+        <g stroke="black" stroke-width="2.8" stroke-linecap="round">
+          <line x1="435" y1="332" x2="478" y2="328" />
+          <line x1="436" y1="354" x2="480" y2="353" />
+          <line x1="434" y1="376" x2="478" y2="380" />
+          <line x1="430" y1="398" x2="473" y2="407" />
+          <line x1="422" y1="419" x2="463" y2="433" />
+          <line x1="412" y1="439" x2="450" y2="458" />
+          <line x1="399" y1="458" x2="433" y2="482" />
+          <line x1="383" y1="475" x2="413" y2="504" />
+          <line x1="366" y1="489" x2="391" y2="522" />
+        </g>
+
+        
+        <g fill="black">
+          <polygon points="434,327 458,324 459,333 435,336" />
+          <polygon points="435,349 460,348 460,357 435,358" />
+          <polygon points="432,392 456,397 454,406 430,401" />
+          <polygon points="424,413 447,421 444,430 421,422" />
+          <polygon points="414,433 436,444 432,452 410,441" />
+          <polygon points="386,470 404,487 398,493 380,476" />
+          <polygon points="369,484 385,503 378,509 362,490" />
+        </g>
+      </g>
+
+      
+      <g transform="translate(456, 286) rotate(32)">
+        <circle cx="0" cy="0" r="24" fill="black" stroke="black" stroke-width="9" />
+        <circle cx="0" cy="0" r="24" fill="white" />
+        <circle cx="0" cy="0" r="16" fill="none" stroke="black" stroke-width="2.5" />
+        
+        <circle cx="0" cy="-20" r="2.5" fill="black" />
+        <circle cx="17" cy="-10" r="2.5" fill="black" />
+        <circle cx="17" cy="10" r="2.5" fill="black" />
+        <circle cx="-17" cy="-10" r="2.5" fill="black" />
+        <circle cx="-17" cy="10" r="2.5" fill="black" />
+      </g>
+
+      
+      <g fill="white">
+        
+        <ellipse cx="222" cy="512" rx="7" ry="5" transform="rotate(-20 222 512)" />
+        <ellipse cx="244" cy="518" rx="7" ry="5" transform="rotate(-20 244 518)" />
+        <rect x="226" y="484" width="3.5" height="28" />
+        <rect x="248" y="490" width="3.5" height="28" />
+        <polygon points="226,484 251.5,490 251.5,496 226,490" />
+
+        
+        <ellipse cx="332" cy="522" rx="6.5" ry="4.5" transform="rotate(-20 332 522)" />
+        <rect x="336" y="496" width="3.5" height="26" />
+        <path d="M 336,496 C 345,498 349,504 347,511 C 345,506 341,503 336,502 Z" />
+      </g>
+    </mask>
+  </defs>
+
+  
+  <g fill="#111111">
+    <rect x="0" y="0" width="600" height="720" mask="url(#emblem-mask)" />
+
+    <text font-family="&#39;Arial Black&#39;, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="900" letter-spacing="5">
+      <textPath href="#top-arc" startOffset="50%" text-anchor="middle">ALABANZA</textPath>
+    </text>
+
+    <text font-family="&#39;Arial Black&#39;, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif" font-size="50" font-weight="900" letter-spacing="5">
+      <textPath href="#bottom-arc" startOffset="50%" text-anchor="middle">SAN BLAS</textPath>
+    </text>
+  </g>
+</svg>
