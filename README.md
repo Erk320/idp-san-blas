@@ -36,3 +36,10 @@ cd apps/mobile
 flutter pub get
 flutter run
 ```
+
+## Recuperar la Master Password
+
+Si se olvida la Master Password: en Render → `idp-san-blas-api` → **Environment**, agrega
+`RESET_MASTER_PASSWORD` = `true` y guarda (el servicio se reinicia). Al arrancar vuelve a ser
+"Master Password" y la app pide cambiarla al usarla. **Después borra la variable** y guarda;
+si no, cada reinicio la vuelve a restablecer.
