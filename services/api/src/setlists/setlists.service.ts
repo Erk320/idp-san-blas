@@ -4,6 +4,7 @@ import { AuditService } from '../common/audit.service';
 import { Errors } from '../common/app-error';
 import { dateToDay, dayToDate } from '../common/dates';
 import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import {
   CreateSetlistDto,
   DuplicateSetlistDto,
@@ -13,12 +14,12 @@ import {
   UpdateSetlistDto,
 } from './setlists.dto';
 
-const summaryInclude = {
+export const summaryInclude = {
   events: { orderBy: { date: 'asc' }, select: { id: true, date: true, title: true } },
   _count: { select: { items: true } },
 } satisfies Prisma.SetlistInclude;
 
-const fullInclude = {
+export const fullInclude = {
   ...summaryInclude,
   items: {
     orderBy: { position: 'asc' },
@@ -43,7 +44,7 @@ function toSummary(s: SummaryRow): SetlistSummaryDto {
   };
 }
 
-function toFull(s: FullRow): SetlistDto {
+export function toFull(s: FullRow): SetlistDto {
   return {
     ...toSummary(s),
     itemCount: s.items.length,
@@ -68,6 +69,7 @@ export class SetlistsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly realtime: RealtimeService,
   ) {}
 
   async list(): Promise<SetlistSummaryDto[]> {
@@ -82,6 +84,13 @@ export class SetlistsService {
     const row = await this.prisma.setlist.findUnique({ where: { id }, include: fullInclude });
     if (!row) throw Errors.setlistNoEncontrado();
     return toFull(row);
+  }
+
+  /** Tras un cambio: lo devuelve y avisa en vivo para sincronizar. */
+  private async changed(id: string): Promise<SetlistDto> {
+    const setlist = await this.get(id);
+    this.realtime.emit('sync', { entity: 'setlist' });
+    return setlist;
   }
 
   /**
@@ -122,7 +131,7 @@ export class SetlistsService {
       await this.audit.log(actor.id, 'setlist.create', `setlist:${setlist.id}`, tx);
       return setlist.id;
     });
-    return this.get(id);
+    return this.changed(id);
   }
 
   async rename(actor: User, id: string, dto: UpdateSetlistDto): Promise<SetlistDto> {
@@ -131,7 +140,7 @@ export class SetlistsService {
       await tx.setlist.update({ where: { id }, data: { name: dto.name } });
       await this.audit.log(actor.id, 'setlist.update', `setlist:${id}`, tx);
     });
-    return this.get(id);
+    return this.changed(id);
   }
 
   /** Reemplaza las alabanzas del setlist en el orden recibido. */
@@ -151,7 +160,7 @@ export class SetlistsService {
       await tx.setlist.update({ where: { id }, data: { updatedAt: new Date() } });
       await this.audit.log(actor.id, 'setlist.items', `setlist:${id}`, tx);
     });
-    return this.get(id);
+    return this.changed(id);
   }
 
   /** Copia el setlist (alabanzas y tonos) a otra fecha del calendario. */
@@ -183,16 +192,20 @@ export class SetlistsService {
       await this.audit.log(actor.id, 'setlist.duplicate', `setlist:${id}->${copy.id}`, tx);
       return copy.id;
     });
-    return this.get(copyId);
+    return this.changed(copyId);
   }
 
   /** Borra el setlist; los eventos del calendario quedan sin setlist. */
   async remove(actor: User, id: string): Promise<void> {
     await this.ensureExists(id);
     await this.prisma.$transaction(async (tx) => {
+      // Sus eventos quedan sin setlist: se marcan como cambiados para la sincronización.
+      await tx.calendarEvent.updateMany({ where: { setlistId: id }, data: { setlistId: null } });
       await tx.setlist.delete({ where: { id } });
+      await tx.syncDeletion.create({ data: { entity: 'setlist', entityId: id } });
       await this.audit.log(actor.id, 'setlist.delete', `setlist:${id}`, tx);
     });
+    this.realtime.emit('sync', { entity: 'setlist' });
   }
 
   private async ensureExists(id: string): Promise<void> {
