@@ -85,7 +85,7 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Pruebas: e2e (dos clientes reciben el mismo comentario por SSE, permisos, outbox, comunicados) y widget (chat en vivo, outbox, reconexión, comunicados, matriz de pantallas con teclado abierto)
 - [x] Verificado en teléfonos: dos teléfonos ven el mismo mensaje sin recargar (criterio de la fase)
 
-## Fase 6 — Administración (en revisión)
+## Fase 6 — Administración (completa)
 
 - [x] Aprobación de cuentas nuevas: se registran como pendientes (`status = pending`) y no ven nada del equipo (`403 CUENTA_PENDIENTE`) hasta que un admin las apruebe; con la Master Password quedan aprobadas y admin (así entra el primer usuario)
 - [x] API: papelera de alabanzas (`GET /songs/trash`, `POST /songs/:id/restore`), auditoría con nombres legibles (`targetLabel`) y nuevas acciones `user.approve` y `song.restore`
@@ -95,4 +95,18 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Pruebas: e2e (pendiente sin acceso, aviso a admins, aprobación en vivo, deshabilitado pierde la sesión y el stream, quitar admin, papelera, auditoría) y widget (flujo pendiente, sesión revocada en vivo, usuarios, papelera, auditoría, redirecciones, matriz de pantallas)
 - [x] Agregado: mensajes sin leer en los chats de setlists (como Comunicados): número con pulso en la pestaña Setlists, en cada setlist de la lista y en su ícono de chat; se apagan al abrir el chat (`GET /comments/unread`, `POST /comments/read`)
 - [x] Agregado: restablecer contraseña con código de un solo uso. El usuario pide ayuda desde "¿Olvidaste tu contraseña?" (los admins lo ven en vivo en Usuarios) o un admin lo inicia desde el menú del usuario; el código (`XXX-XXX`, 24 h, 5 intentos) cierra sus sesiones y se entrega en persona; con ID + código + contraseña nueva entra directo
-- [ ] Verificar en teléfonos: usuario deshabilitado pierde la sesión de inmediato (criterio de la fase)
+- [x] Verificado en teléfonos: usuario deshabilitado pierde la sesión de inmediato (criterio de la fase), aprobación de cuentas, avisos de chat y restablecer contraseña en sus dos variantes
+
+## Fase 7 — Offline y pulido (en revisión)
+
+- [x] API `GET /sync?since=`: alabanzas, setlists (con sus alabanzas) y eventos cambiados desde la última vez, más los IDs borrados (tabla `sync_deletions`); 5 s de margen para no perder cambios simultáneos; evento en vivo `sync` tras cada cambio
+- [x] App: caché en SQLite (drift) de toda la biblioteca, setlists y calendario; se abre al instante con lo guardado y se pone al día por deltas al abrir, al reconectar y al recibir `sync`
+- [x] Búsqueda de alabanzas local (sin tildes, aunque un acorde parta la palabra), igual que el servidor
+- [x] Aviso "Sin conexión: mostrando lo guardado (actualizado …)" con Reintentar sobre la barra de navegación; la caché se borra al cerrar sesión
+- [x] Modo escenario: desde una alabanza (🎞 en la barra) o activándolo al tocar un setlist (se recuerda); pantalla completa y siempre encendida (`wakelock_plus`), horizontal permitido, letra grande (A− / A+), auto-scroll con velocidad 1–10 que se pausa al tocar la letra y se detiene al final
+- [x] Tocar un setlist mantiene la pantalla encendida y cubre la barra de navegación
+- [x] Tabletas (lado corto > 600 dp): lista y detalle lado a lado en Inicio y Setlists, con el elegido resaltado; un teléfono en horizontal sigue con una columna
+- [x] Accesibilidad: pruebas con las pautas de Flutter (objetivos táctiles ≥ 48 dp, botones con nombre para TalkBack, contraste de texto) en login, registro, inicio, alabanza, escenario, setlists, detalle, tocar, calendario, comunicados y perfil
+- [x] Rendimiento: listas perezosas (`ListView.builder`), búsqueda y relaciones en memoria sin red, una sola petición `/sync` pequeña en lugar de recargar cada pantalla
+- [x] Pruebas: e2e de `/sync` (completo, deltas, borrados, evento en vivo, permisos) y widget (criterio en modo avión, volver la señal, auto-scroll, pantalla encendida, horizontal, tableta, accesibilidad)
+- [ ] Verificar en teléfonos: abre y muestra el próximo setlist en modo avión (criterio de la fase)
