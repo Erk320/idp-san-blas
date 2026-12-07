@@ -77,6 +77,8 @@ describe('Sincronización para usar sin señal (e2e)', () => {
         .expect(201)
     ).body;
 
+    // Lo anterior queda fuera del margen de 5 s que reenvía lo más reciente.
+    await new Promise((r) => setTimeout(r, 5_100));
     const first = await sync();
     expect(first.full).toBe(true);
     expect(first.songs.map((s) => s.title)).toEqual(['Alabanza A', 'Alabanza B']);
@@ -91,8 +93,7 @@ describe('Sincronización para usar sin señal (e2e)', () => {
       }),
     ]);
 
-    // Nada cambió: la respuesta llega vacía (salvo el margen de 5 s, que reenvía lo reciente).
-    await new Promise((r) => setTimeout(r, 5_100));
+    // Nada cambió: la respuesta llega vacía.
     const quiet = await sync(first.serverTime);
     expect(quiet).toMatchObject({ full: false, songs: [], setlists: [], events: [] });
 
