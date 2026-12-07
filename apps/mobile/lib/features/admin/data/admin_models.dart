@@ -7,6 +7,8 @@ class ManagedUser {
     required this.avatarKey,
     required this.role,
     required this.status,
+    this.resetRequested = false,
+    this.resetCodeExpiresAt,
   });
 
   factory ManagedUser.fromJson(Map<String, dynamic> json) => ManagedUser(
@@ -16,6 +18,10 @@ class ManagedUser {
         avatarKey: json['avatarKey'] as String,
         role: json['role'] as String,
         status: json['status'] as String,
+        resetRequested: json['resetRequested'] as bool? ?? false,
+        resetCodeExpiresAt: json['resetCodeExpiresAt'] == null
+            ? null
+            : DateTime.parse(json['resetCodeExpiresAt'] as String).toLocal(),
       );
 
   final String id;
@@ -26,6 +32,12 @@ class ManagedUser {
 
   /// `active`, `pending` o `disabled`.
   final String status;
+
+  /// Pidió restablecer su contraseña.
+  final bool resetRequested;
+
+  /// Hasta cuándo sirve el código de restablecimiento que se le generó (null si no hay).
+  final DateTime? resetCodeExpiresAt;
 
   bool get isAdmin => role == 'admin';
   bool get isPending => status == 'pending';
@@ -94,4 +106,17 @@ class AuditPage {
   const AuditPage(this.items, this.nextCursor);
   final List<AuditEntry> items;
   final String? nextCursor;
+}
+
+/// Código de un solo uso para elegir una contraseña nueva.
+class ResetCode {
+  const ResetCode(this.code, this.expiresAt);
+
+  factory ResetCode.fromJson(Map<String, dynamic> json) => ResetCode(
+        json['code'] as String,
+        DateTime.parse(json['expiresAt'] as String).toLocal(),
+      );
+
+  final String code;
+  final DateTime expiresAt;
 }

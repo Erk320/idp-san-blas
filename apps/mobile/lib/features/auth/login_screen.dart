@@ -107,7 +107,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
         FormErrorText(_error),
-        const SizedBox(height: 24),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            key: const Key('login_forgot'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: _loading ? null : () => context.go('/recuperar'),
+            child: const Text('¿Olvidaste tu contraseña?'),
+          ),
+        ),
+        const SizedBox(height: 8),
         PrimaryButton(label: 'Entrar', loading: _loading, onPressed: _submit),
         const SizedBox(height: 12),
         TextButton(

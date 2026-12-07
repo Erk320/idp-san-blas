@@ -67,3 +67,23 @@ export class TokensDto {
 export class AuthResponseDto extends TokensDto {
   @ApiProperty({ type: UserDto }) user: UserDto;
 }
+
+export class ResetRequestDto {
+  @ApiProperty()
+  @Transform(trimLower)
+  @IsString({ message: 'Escribe tu ID.' })
+  @Length(1, 30, { message: 'Escribe tu ID.' })
+  username: string;
+}
+
+export class ResetConfirmDto extends ResetRequestDto {
+  @ApiProperty({ example: 'K7P-4QX', description: 'Código que entregó un administrador' })
+  @IsString({ message: 'Escribe el código.' })
+  @Length(1, 20, { message: 'Escribe el código.' })
+  code: string;
+
+  @ApiProperty({ minLength: 8 })
+  @IsString({ message: PASSWORD_MSG })
+  @Length(8, 128, { message: PASSWORD_MSG })
+  newPassword: string;
+}

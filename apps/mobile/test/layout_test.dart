@@ -147,6 +147,34 @@ void main() {
         await tester.pumpAndSettle();
       });
 
+      testWidgets('recuperar contraseña y código del admin sin recortes', (tester) async {
+        configure(tester, device);
+        await pumpApp(tester, FakeAuthRepository());
+        await tapOn(tester, find.byKey(const Key('login_forgot')));
+        _expectBelowNotch(tester, find.text('Recuperar contraseña'), device);
+        await tapOn(tester, find.text('Tengo un código'));
+        await tester.scrollUntilVisible(find.byKey(const Key('forgot_submit')), 100,
+            scrollable: find.byType(Scrollable).first);
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('código para restablecer sin recortes', (tester) async {
+        configure(tester, device);
+        final admin = FakeAdminRepository(users: [
+          managedUser('a1', 'pastor', displayName: 'Pastor Juan', role: 'admin'),
+          managedUser('u1', 'nombre_muy_largo_para_id',
+              displayName: 'Integrante con un nombre muy largo', resetRequested: true),
+        ]);
+        await pumpApp(tester, FakeAuthRepository(signedInAs: testAdmin), admin: admin);
+        await tapOn(tester, find.widgetWithText(NavigationDestination, 'Perfil'));
+        await tester.scrollUntilVisible(find.byKey(const Key('profile_admin_panel')), 150);
+        await tapOn(tester, find.byKey(const Key('profile_admin_panel')));
+        await tapOn(tester, find.byKey(const Key('admin_users')));
+        await tapOn(tester, find.byKey(const Key('generate_reset_nombre_muy_largo_para_id')));
+        expect(find.byKey(const Key('reset_code')), findsOneWidget);
+        await tapOn(tester, find.text('Listo'));
+      });
+
       testWidgets('cuenta pendiente sin recortes', (tester) async {
         configure(tester, device);
         await pumpApp(

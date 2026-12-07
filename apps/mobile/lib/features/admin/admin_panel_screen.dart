@@ -11,11 +11,12 @@ class AdminPanelTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingUsersCountProvider);
+    final notice = ref.watch(adminNoticeProvider);
     return ListTile(
       key: const Key('profile_admin_panel'),
       leading: const Icon(Icons.admin_panel_settings_outlined),
       title: const Text('Panel de administración'),
-      subtitle: Text(pending > 0 ? _pendingLabel(pending) : 'Usuarios, papelera y auditoría'),
+      subtitle: Text(notice ?? 'Usuarios, papelera y auditoría'),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -28,8 +29,6 @@ class AdminPanelTile extends ConsumerWidget {
   }
 }
 
-String _pendingLabel(int n) =>
-    n == 1 ? '1 cuenta espera aprobación' : '$n cuentas esperan aprobación';
 
 class AdminPanelScreen extends ConsumerWidget {
   const AdminPanelScreen({super.key});
@@ -37,6 +36,7 @@ class AdminPanelScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingUsersCountProvider);
+    final notice = ref.watch(adminNoticeProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Administración')),
       body: SafeArea(
@@ -50,9 +50,7 @@ class AdminPanelScreen extends ConsumerWidget {
                   key: const Key('admin_users'),
                   leading: const Icon(Icons.group_outlined),
                   title: const Text('Usuarios'),
-                  subtitle: Text(
-                    pending > 0 ? _pendingLabel(pending) : 'Aprobar, deshabilitar o eliminar cuentas',
-                  ),
+                  subtitle: Text(notice ?? 'Aprobar, contraseñas, deshabilitar o eliminar'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

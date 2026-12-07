@@ -15,6 +15,7 @@ const Map<String, String> auditActionLabels = {
   'user.enable': 'habilitó a',
   'user.demote': 'quitó el rol de admin a',
   'user.delete': 'eliminó la cuenta de',
+  'user.password_reset': 'generó un código de contraseña para',
   'master_password.change': 'cambió la Master Password',
   'song.create': 'creó la alabanza',
   'song.update': 'editó la alabanza',

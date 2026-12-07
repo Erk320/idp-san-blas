@@ -8,6 +8,7 @@ ManagedUser managedUser(
   String? displayName,
   String role = 'user',
   String status = 'active',
+  bool resetRequested = false,
 }) =>
     ManagedUser(
       id: id,
@@ -16,6 +17,7 @@ ManagedUser managedUser(
       avatarKey: 'note_blue',
       role: role,
       status: status,
+      resetRequested: resetRequested,
     );
 
 /// Panel de administración en memoria; imita las reglas de la API.
@@ -43,13 +45,23 @@ class FakeAdminRepository implements AdminRepository {
     return stored[i] = change(stored[i]);
   }
 
-  ManagedUser _with(ManagedUser u, {String? role, String? status}) => ManagedUser(
+  ManagedUser _with(
+    ManagedUser u, {
+    String? role,
+    String? status,
+    bool? resetRequested,
+    DateTime? Function()? resetCodeExpiresAt,
+  }) =>
+      ManagedUser(
         id: u.id,
         username: u.username,
         displayName: u.displayName,
         avatarKey: u.avatarKey,
         role: role ?? u.role,
         status: status ?? u.status,
+        resetRequested: resetRequested ?? u.resetRequested,
+        resetCodeExpiresAt:
+            resetCodeExpiresAt != null ? resetCodeExpiresAt() : u.resetCodeExpiresAt,
       );
 
   void _ensureAnotherAdmin(String id) {
@@ -91,6 +103,21 @@ class FakeAdminRepository implements AdminRepository {
     _check();
     _ensureAnotherAdmin(id);
     stored.removeWhere((u) => u.id == id);
+  }
+
+  @override
+  Future<ResetCode> createResetCode(String id) async {
+    calls.add('resetCode:$id');
+    _check();
+    final expires = DateTime(2026, 12, 14, 18, 30);
+    _replace(id, (u) => _with(u, resetRequested: false, resetCodeExpiresAt: () => expires));
+    return ResetCode('K7P-4QX', expires);
+  }
+
+  @override
+  Future<void> dismissResetRequest(String id) async {
+    calls.add('dismissReset:$id');
+    _replace(id, (u) => _with(u, resetRequested: false));
   }
 
   @override
