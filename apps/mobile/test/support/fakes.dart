@@ -13,6 +13,7 @@ import 'package:idp_san_blas/features/announcements/announcements_providers.dart
 import 'package:idp_san_blas/features/auth/data/auth_repository.dart';
 import 'package:idp_san_blas/features/comments/comments_providers.dart';
 import 'package:idp_san_blas/core/realtime/realtime_controller.dart';
+import 'package:idp_san_blas/core/sync/team_data_controller.dart';
 import 'package:idp_san_blas/features/setlists/planning_providers.dart';
 import 'package:idp_san_blas/features/songs/data/song.dart';
 import 'package:idp_san_blas/features/songs/data/songs_repository.dart';
@@ -24,10 +25,12 @@ import 'package:idp_san_blas/features/admin/admin_providers.dart';
 import 'fake_admin.dart';
 import 'fake_communication.dart';
 import 'fake_planning.dart';
+import 'fake_sync.dart';
 
 export 'fake_admin.dart';
 export 'fake_communication.dart';
 export 'fake_planning.dart';
+export 'fake_sync.dart';
 
 const testUser = AppUser(
   id: 'u1',
@@ -308,6 +311,7 @@ Future<LocalDatabase> pumpApp(
   FakeCommunicationRepository? communication,
   FakeRealtimeSource? realtime,
   FakeAdminRepository? admin,
+  FakeSyncRepository? sync,
   LocalDatabase? database,
   Map<String, Object> prefs = const {},
 }) async {
@@ -315,6 +319,8 @@ Future<LocalDatabase> pumpApp(
   final sharedPrefs = await SharedPreferences.getInstance();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = database ?? LocalDatabase(NativeDatabase.memory());
+  final songsRepo = songs ?? FakeSongsRepository();
+  final planningRepo = planning ?? FakePlanningRepository();
   addTearDown(() async {
     // Desmonta la app antes de cerrar la base para cancelar sus consultas activas.
     await tester.pumpWidget(const SizedBox.shrink());
@@ -327,8 +333,10 @@ Future<LocalDatabase> pumpApp(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPrefs),
         authRepositoryProvider.overrideWithValue(repo),
-        songsRepositoryProvider.overrideWithValue(songs ?? FakeSongsRepository()),
-        planningRepositoryProvider.overrideWithValue(planning ?? FakePlanningRepository()),
+        songsRepositoryProvider.overrideWithValue(songsRepo),
+        planningRepositoryProvider.overrideWithValue(planningRepo),
+        syncRepositoryProvider
+            .overrideWithValue(sync ?? FakeSyncRepository(songsRepo, planningRepo)),
         todayProvider.overrideWithValue(testToday),
         localDatabaseProvider.overrideWithValue(db),
         communicationRepositoryProvider

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/local_database.dart';
 import '../../core/providers.dart';
+import '../../core/sync/team_data_controller.dart';
 import '../auth/auth_controller.dart';
 import 'data/song.dart';
 import 'data/songs_repository.dart';
@@ -29,19 +30,18 @@ class SongQueryController extends Notifier<SongQuery> {
   void clear() => state = const SongQuery();
 }
 
-/// Todas las alabanzas (sin filtros): base de la lista y de los chips de filtro.
+/// Todas las alabanzas (sin filtros), desde la caché del teléfono: base de la lista y de
+/// los chips de filtro.
 final allSongsProvider = FutureProvider<List<SongSummary>>(
-  (ref) => ref.watch(songsRepositoryProvider).list(),
+  (ref) async => (await ref.watch(teamDataProvider.future)).songList,
 );
 
-/// Resultado de la búsqueda. Sin texto se filtra en el teléfono (los chips responden
-/// al instante); con texto se busca en el servidor, que también mira la letra.
+/// Resultado de la búsqueda, en el teléfono (también sin señal): título, autor y letra.
 final songResultsProvider = FutureProvider<List<SongSummary>>((ref) async {
   final query = ref.watch(songQueryProvider);
-  if (query.q.trim().isNotEmpty) return ref.watch(songsRepositoryProvider).list(query);
-  final all = await ref.watch(allSongsProvider.future);
+  final data = await ref.watch(teamDataProvider.future);
   return [
-    for (final s in all)
+    for (final s in data.searchSongs(query.q))
       if ((query.tag == null || s.tags.contains(query.tag)) &&
           (query.key == null || s.originalKey == query.key))
         s,
@@ -56,16 +56,14 @@ final songFacetsProvider = Provider<({List<String> tags, List<String> keys})>((r
   return (tags: tags, keys: keys);
 });
 
-final songProvider = FutureProvider.autoDispose.family<Song, String>(
-  (ref, id) => ref.watch(songsRepositoryProvider).get(id),
-);
+/// Una alabanza: de la caché; si aún no está (recién creada), del servidor.
+final songProvider = FutureProvider.autoDispose.family<Song, String>((ref, id) async {
+  final cached = (await ref.watch(teamDataProvider.future)).songs[id];
+  return cached ?? ref.read(songsRepositoryProvider).get(id);
+});
 
-/// Tras crear, editar o borrar: recarga la lista (y la alabanza, si se indica).
-void invalidateSongs(WidgetRef ref, [String? id]) {
-  ref.invalidate(allSongsProvider);
-  ref.invalidate(songResultsProvider);
-  if (id != null) ref.invalidate(songProvider(id));
-}
+/// Tras crear, editar, borrar o restaurar: sincroniza la caché (las pantallas se actualizan).
+Future<void> invalidateSongs(WidgetRef ref, [String? id]) => syncTeamData(ref);
 
 // ---- Tono personal (solo en este teléfono) ----
 

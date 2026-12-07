@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../core/dates.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
+import '../../core/sync/team_data_controller.dart';
 import '../announcements/pulsing_badge.dart';
 import '../auth/auth_controller.dart';
 import '../comments/comments_providers.dart';
@@ -50,12 +52,7 @@ class SetlistsScreen extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final setlists = ref.watch(setlistsProvider);
 
-    Future<void> refresh() async {
-      ref.invalidate(setlistsProvider);
-      try {
-        await ref.read(setlistsProvider.future);
-      } catch (_) {}
-    }
+    Future<void> refresh() => syncTeamData(ref);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Setlists')),

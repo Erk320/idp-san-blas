@@ -46,7 +46,84 @@ class OutboxComments extends Table {
   Set<Column> get primaryKey => {clientId};
 }
 
-@DriftDatabase(tables: [LocalNotes, PersonalKeys, OutboxComments])
+/// Caché para leer sin señal (PLAN §4 y §7): copia en JSON de lo que envía `GET /sync`.
+@DataClassName('CachedSongRow')
+class CachedSongs extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('CachedSetlistRow')
+class CachedSetlists extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('CachedEventRow')
+class CachedEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Datos sueltos de la caché, p. ej. `last_sync` (hora del servidor de la última sincronización).
+class CacheMeta extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+/// Lo que hay que escribir en la caché tras una sincronización.
+class CacheWrite {
+  const CacheWrite({
+    required this.full,
+    required this.lastSync,
+    this.songs = const {},
+    this.setlists = const {},
+    this.events = const {},
+    this.deletedSongs = const [],
+    this.deletedSetlists = const [],
+    this.deletedEvents = const [],
+  });
+
+  /// true: reemplaza todo lo guardado.
+  final bool full;
+  final String lastSync;
+  final Map<String, String> songs;
+  final Map<String, String> setlists;
+  final Map<String, String> events;
+  final List<String> deletedSongs;
+  final List<String> deletedSetlists;
+  final List<String> deletedEvents;
+}
+
+class CacheContents {
+  const CacheContents(this.songs, this.setlists, this.events, this.lastSync);
+  final List<String> songs;
+  final List<String> setlists;
+  final List<String> events;
+  final String? lastSync;
+}
+
+@DriftDatabase(tables: [
+  LocalNotes,
+  PersonalKeys,
+  OutboxComments,
+  CachedSongs,
+  CachedSetlists,
+  CachedEvents,
+  CacheMeta,
+])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
@@ -54,12 +131,18 @@ class LocalDatabase extends _$LocalDatabase {
   factory LocalDatabase.open() => LocalDatabase(driftDatabase(name: 'idp_san_blas'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.createTable(outboxComments);
+          if (from < 3) {
+            await m.createTable(cachedSongs);
+            await m.createTable(cachedSetlists);
+            await m.createTable(cachedEvents);
+            await m.createTable(cacheMeta);
+          }
         },
       );
 
@@ -166,4 +249,52 @@ class LocalDatabase extends _$LocalDatabase {
 
   Future<void> removeFromOutbox(String clientId) =>
       (delete(outboxComments)..where((o) => o.clientId.equals(clientId))).go();
+}
+
+extension TeamCache on LocalDatabase {
+  Future<CacheContents> readCache() async {
+    final meta = await (select(cacheMeta)..where((m) => m.key.equals('last_sync')))
+        .getSingleOrNull();
+    return CacheContents(
+      [for (final r in await select(cachedSongs).get()) r.data],
+      [for (final r in await select(cachedSetlists).get()) r.data],
+      [for (final r in await select(cachedEvents).get()) r.data],
+      meta?.value,
+    );
+  }
+
+  Future<void> writeCache(CacheWrite w) => transaction(() async {
+        if (w.full) {
+          await delete(cachedSongs).go();
+          await delete(cachedSetlists).go();
+          await delete(cachedEvents).go();
+        }
+        await batch((b) {
+          for (final e in w.songs.entries) {
+            b.insert(cachedSongs, CachedSongsCompanion.insert(id: e.key, data: e.value),
+                mode: InsertMode.insertOrReplace);
+          }
+          for (final e in w.setlists.entries) {
+            b.insert(cachedSetlists, CachedSetlistsCompanion.insert(id: e.key, data: e.value),
+                mode: InsertMode.insertOrReplace);
+          }
+          for (final e in w.events.entries) {
+            b.insert(cachedEvents, CachedEventsCompanion.insert(id: e.key, data: e.value),
+                mode: InsertMode.insertOrReplace);
+          }
+          b.deleteWhere(cachedSongs, (t) => t.id.isIn(w.deletedSongs));
+          b.deleteWhere(cachedSetlists, (t) => t.id.isIn(w.deletedSetlists));
+          b.deleteWhere(cachedEvents, (t) => t.id.isIn(w.deletedEvents));
+          b.insert(cacheMeta, CacheMetaCompanion.insert(key: 'last_sync', value: w.lastSync),
+              mode: InsertMode.insertOrReplace);
+        });
+      });
+
+  /// Al cerrar sesión: los datos del equipo no quedan en el teléfono.
+  Future<void> clearCache() => transaction(() async {
+        await delete(cachedSongs).go();
+        await delete(cachedSetlists).go();
+        await delete(cachedEvents).go();
+        await delete(cacheMeta).go();
+      });
 }

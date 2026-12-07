@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/sync/team_data_controller.dart';
 import '../../core/widgets/idp_logo.dart';
 import '../auth/auth_controller.dart';
 import '../songs/data/song.dart';
-import '../setlists/planning_providers.dart';
 import '../songs/songs_providers.dart';
 import 'next_service_card.dart';
 
@@ -46,15 +46,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     setState(() {});
   }
 
-  Future<void> _refresh() async {
-    invalidateSongs(ref);
-    ref.invalidate(nextServiceProvider);
-    try {
-      await ref.read(songResultsProvider.future);
-    } catch (_) {
-      // El error se muestra en la lista.
-    }
-  }
+  Future<void> _refresh() => syncTeamData(ref);
 
   @override
   Widget build(BuildContext context) {
