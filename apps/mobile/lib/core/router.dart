@@ -69,7 +69,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (previous, next) => refresh.value++);
 
+  // El reproductor se abre sobre la barra de navegación (pantalla completa).
+  final rootKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
+    navigatorKey: rootKey,
     initialLocation: '/cargando',
     refreshListenable: refresh,
     redirect: (context, state) =>
@@ -112,6 +115,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                       builder: (context, state) =>
                           SongEditorScreen(songId: state.pathParameters['id']),
                     ),
+                    GoRoute(
+                      path: 'escenario',
+                      parentNavigatorKey: rootKey,
+                      builder: (context, state) =>
+                          SongStageScreen(songId: state.pathParameters['id']!),
+                    ),
                   ],
                 ),
               ],
@@ -134,6 +143,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                     GoRoute(
                       path: 'tocar',
+                      parentNavigatorKey: rootKey,
                       builder: (context, state) => SetlistPlayerScreen(
                         setlistId: state.pathParameters['id']!,
                         initialIndex: int.tryParse(state.uri.queryParameters['i'] ?? '') ?? 0,

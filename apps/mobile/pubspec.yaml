@@ -23,6 +23,7 @@ dependencies:
   drift_flutter: ^0.3.1
   # Dibujos de los avatares (SVG dentro de la app; nada se sube al servidor)
   flutter_svg: ^2.0.17
+  wakelock_plus: ^1.5.2
 
 dev_dependencies:
   flutter_test:

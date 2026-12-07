@@ -174,3 +174,65 @@ final songNotesProvider = StreamProvider.autoDispose.family<List<LocalNote>, Str
         targetId: songId,
       );
 });
+
+// ---- Modo escenario ----
+
+class StageSettings {
+  const StageSettings({this.enabled = false, this.fontSize = 28, this.speed = 3});
+
+  /// Vista simplificada con letra grande y auto-scroll (en "Tocar").
+  final bool enabled;
+  final double fontSize;
+
+  /// Velocidad del auto-scroll, de 1 a 10.
+  final int speed;
+
+  /// Píxeles por segundo del auto-scroll.
+  double get pixelsPerSecond => 6.0 + speed * 6.0;
+
+  StageSettings copyWith({bool? enabled, double? fontSize, int? speed}) => StageSettings(
+        enabled: enabled ?? this.enabled,
+        fontSize: fontSize ?? this.fontSize,
+        speed: speed ?? this.speed,
+      );
+}
+
+const kStageMinFont = 18.0;
+const kStageMaxFont = 64.0;
+const kStageMaxSpeed = 10;
+
+final stageSettingsProvider =
+    NotifierProvider<StageSettingsController, StageSettings>(StageSettingsController.new);
+
+class StageSettingsController extends Notifier<StageSettings> {
+  static const _enabledKey = 'stage_enabled';
+  static const _fontKey = 'stage_font_size';
+  static const _speedKey = 'stage_speed';
+
+  @override
+  StageSettings build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return StageSettings(
+      enabled: prefs.getBool(_enabledKey) ?? false,
+      fontSize: prefs.getDouble(_fontKey) ?? 28,
+      speed: prefs.getInt(_speedKey) ?? 3,
+    );
+  }
+
+  Future<void> toggle() async {
+    state = state.copyWith(enabled: !state.enabled);
+    await ref.read(sharedPreferencesProvider).setBool(_enabledKey, state.enabled);
+  }
+
+  Future<void> changeFontSize(double delta) async {
+    final size = (state.fontSize + delta).clamp(kStageMinFont, kStageMaxFont).toDouble();
+    state = state.copyWith(fontSize: size);
+    await ref.read(sharedPreferencesProvider).setDouble(_fontKey, size);
+  }
+
+  Future<void> changeSpeed(int delta) async {
+    final speed = (state.speed + delta).clamp(1, kStageMaxSpeed);
+    state = state.copyWith(speed: speed);
+    await ref.read(sharedPreferencesProvider).setInt(_speedKey, speed);
+  }
+}

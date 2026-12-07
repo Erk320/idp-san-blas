@@ -8,6 +8,7 @@ import 'package:idp_san_blas/core/network/api_exception.dart';
 import 'package:idp_san_blas/core/database/local_database.dart';
 import 'package:idp_san_blas/core/dates.dart';
 import 'package:idp_san_blas/core/providers.dart';
+import 'package:idp_san_blas/core/screen_awake.dart';
 import 'package:idp_san_blas/features/auth/data/app_user.dart';
 import 'package:idp_san_blas/features/announcements/announcements_providers.dart';
 import 'package:idp_san_blas/features/auth/data/auth_repository.dart';
@@ -303,6 +304,14 @@ class FakeSongsRepository implements SongsRepository {
 }
 
 /// Monta la app completa con repositorios falsos y SQLite en memoria.
+/// Registra si la pantalla debería quedarse encendida (sin tocar el plugin).
+class FakeScreenAwake implements ScreenAwake {
+  bool on = false;
+
+  @override
+  Future<void> keepOn(bool on) async => this.on = on;
+}
+
 Future<LocalDatabase> pumpApp(
   WidgetTester tester,
   FakeAuthRepository repo, {
@@ -312,6 +321,7 @@ Future<LocalDatabase> pumpApp(
   FakeRealtimeSource? realtime,
   FakeAdminRepository? admin,
   FakeSyncRepository? sync,
+  FakeScreenAwake? awake,
   LocalDatabase? database,
   Map<String, Object> prefs = const {},
 }) async {
@@ -344,6 +354,7 @@ Future<LocalDatabase> pumpApp(
         realtimeSourceProvider.overrideWithValue(realtime ?? FakeRealtimeSource()),
         pulseAnimationsProvider.overrideWithValue(false),
         adminRepositoryProvider.overrideWithValue(admin ?? FakeAdminRepository()),
+        screenAwakeProvider.overrideWithValue(awake ?? FakeScreenAwake()),
       ],
       child: const IdpApp(),
     ),
