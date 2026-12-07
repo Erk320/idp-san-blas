@@ -12,6 +12,10 @@ abstract class AdminRepository {
   Future<ManagedUser> removeAdmin(String id);
   Future<void> deleteUser(String id);
 
+  /// Genera un código de un solo uso (cierra las sesiones de ese usuario).
+  Future<ResetCode> createResetCode(String id);
+  Future<void> dismissResetRequest(String id);
+
   Future<List<TrashedSong>> trash();
   Future<void> restoreSong(String id);
 
@@ -45,6 +49,17 @@ class HttpAdminRepository implements AdminRepository {
 
   @override
   Future<void> deleteUser(String id) => _call(() => _dio.delete('/users/$id'));
+
+  @override
+  Future<ResetCode> createResetCode(String id) async => ResetCode.fromJson(
+        Map<String, dynamic>.from(
+          await _call(() => _dio.post('/users/$id/password-reset')) as Map,
+        ),
+      );
+
+  @override
+  Future<void> dismissResetRequest(String id) =>
+      _call(() => _dio.delete('/users/$id/password-reset-request'));
 
   @override
   Future<List<TrashedSong>> trash() async {

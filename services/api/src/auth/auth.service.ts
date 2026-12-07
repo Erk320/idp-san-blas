@@ -5,7 +5,8 @@ import { DEFAULT_AVATAR_KEY } from '../common/avatars';
 import { RateLimiterService } from '../common/rate-limiter.service';
 import { UserDto } from '../common/user.dto';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuthResponseDto, LoginDto, RegisterDto } from './auth.dto';
+import { AuthResponseDto, LoginDto, RegisterDto, ResetConfirmDto } from './auth.dto';
+import { normalizeResetCode, RESET_CODE_MAX_ATTEMPTS } from './reset-code';
 import { hashPassword, verifyPassword } from './passwords';
 import { SessionService } from './session.service';
 import { TokenPair, TokensService } from './tokens.service';
@@ -60,6 +61,72 @@ export class AuthService {
 
     this.limiter.reset([keys[0]]);
     return this.respond(user);
+  }
+
+  /**
+   * "¿Olvidaste tu contraseña?": deja el pedido para que un admin lo vea.
+   * La respuesta es siempre la misma, exista o no el ID.
+   */
+  async requestReset(username: string, ip: string): Promise<void> {
+    const keys = [`reset-request:ip:${ip}`];
+    const wait = this.limiter.blockedFor(keys, LOGIN_LIMIT, LOGIN_WINDOW_MS);
+    if (wait) throw Errors.demasiadosIntentos(wait);
+    this.limiter.record(keys, LOGIN_WINDOW_MS);
+
+    const user = await this.prisma.user.findUnique({ where: { username } });
+    if (!user || user.deletedAt || user.status === 'disabled' || user.resetRequestedAt) return;
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { resetRequestedAt: new Date() },
+    });
+    this.realtime.emit('users', { action: 'reset_requested', userId: user.id });
+  }
+
+  /** Con el código que entregó un admin: nueva contraseña y sesión iniciada. */
+  async confirmReset(dto: ResetConfirmDto, ip: string): Promise<AuthResponseDto> {
+    const keys = [`reset:user:${dto.username}`, `reset:ip:${ip}`];
+    const wait = this.limiter.blockedFor(keys, LOGIN_LIMIT, LOGIN_WINDOW_MS);
+    if (wait) throw Errors.demasiadosIntentos(wait);
+
+    const user = await this.prisma.user.findUnique({ where: { username: dto.username } });
+    const usable =
+      user &&
+      !user.deletedAt &&
+      user.resetCodeHash &&
+      user.resetCodeExpires &&
+      user.resetCodeExpires > new Date();
+    const ok = usable && (await verifyPassword(user.resetCodeHash!, normalizeResetCode(dto.code)));
+    if (!ok) {
+      this.limiter.record(keys, LOGIN_WINDOW_MS);
+      if (usable) {
+        // Tras varios intentos fallidos el código deja de servir.
+        const attempts = user.resetCodeAttempts + 1;
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data:
+            attempts >= RESET_CODE_MAX_ATTEMPTS
+              ? { resetCodeHash: null, resetCodeExpires: null, resetCodeAttempts: 0 }
+              : { resetCodeAttempts: attempts },
+        });
+      }
+      throw Errors.codigoInvalido();
+    }
+    if (user.status === 'disabled') throw Errors.cuentaDeshabilitada();
+
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash: await hashPassword(dto.newPassword),
+        resetCodeHash: null,
+        resetCodeExpires: null,
+        resetCodeAttempts: 0,
+        resetRequestedAt: null,
+        tokenVersion: { increment: 1 },
+      },
+    });
+    this.limiter.reset([keys[0], `login:user:${dto.username}`]);
+    this.realtime.emit('users', { action: 'changed', userId: user.id });
+    return this.respond(updated);
   }
 
   /** Rota el par de tokens. Falla si el usuario cambió contraseña, cerró sesión o fue deshabilitado. */

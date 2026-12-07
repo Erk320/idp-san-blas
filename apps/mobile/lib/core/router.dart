@@ -10,6 +10,7 @@ import '../features/admin/audit_screen.dart';
 import '../features/admin/trash_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/auth/login_screen.dart';
+import '../features/auth/forgot_password_screen.dart';
 import '../features/auth/pending_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/splash_screen.dart';
@@ -27,7 +28,7 @@ import '../features/songs/song_editor_screen.dart';
 import '../features/songs/song_screen.dart';
 import 'shell.dart';
 
-const _publicRoutes = {'/login', '/registro'};
+const _publicRoutes = {'/login', '/registro', '/recuperar'};
 
 /// Decide a dónde ir según la sesión. Pública para probarla sin widgets.
 String? authRedirect(AuthState auth, String location) {
@@ -77,6 +78,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cargando', builder: (context, state) => const SplashScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/registro', builder: (context, state) => const RegisterScreen()),
+      GoRoute(path: '/recuperar', builder: (context, state) => const ForgotPasswordScreen()),
       GoRoute(path: '/pendiente', builder: (context, state) => const PendingScreen()),
       GoRoute(
         path: '/master-password',

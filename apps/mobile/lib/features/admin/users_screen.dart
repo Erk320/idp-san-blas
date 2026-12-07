@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/avatars.dart';
+import '../../core/dates.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
 import '../auth/auth_controller.dart';
@@ -30,6 +32,7 @@ class UsersScreen extends ConsumerWidget {
               data: (list) {
                 final pending = list.where((u) => u.isPending).toList();
                 final team = list.where((u) => !u.isPending).toList();
+                final resets = team.where((u) => u.resetRequested).toList();
                 return RefreshIndicator(
                   onRefresh: () => ref.read(adminUsersProvider.notifier).refresh(),
                   child: ListView(
@@ -38,6 +41,10 @@ class UsersScreen extends ConsumerWidget {
                       if (pending.isNotEmpty) ...[
                         const _Header('Esperan aprobación'),
                         for (final u in pending) _PendingTile(user: u),
+                      ],
+                      if (resets.isNotEmpty) ...[
+                        const _Header('Pidieron restablecer contraseña'),
+                        for (final u in resets) _ResetRequestTile(user: u),
                       ],
                       const _Header('Equipo'),
                       for (final u in team) _MemberTile(user: u, isMe: u.id == meId),
@@ -146,7 +153,157 @@ class _PendingTile extends ConsumerWidget {
   }
 }
 
-enum _Action { disable, enable, removeAdmin, delete }
+/// Pedido de "¿Olvidaste tu contraseña?": generar el código o descartarlo.
+class _ResetRequestTile extends ConsumerWidget {
+  const _ResetRequestTile({required this.user});
+  final ManagedUser user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final users = ref.read(adminUsersProvider.notifier);
+    return Card(
+      key: Key('reset_request_${user.username}'),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, 4, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              leading: AvatarView(avatarKey: user.avatarKey, size: 40),
+              title: Text(user.displayName),
+              subtitle: Text('@${user.username} · olvidó su contraseña'),
+            ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  key: Key('dismiss_reset_${user.username}'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => _act(
+                    context,
+                    () => users.dismissResetRequest(user),
+                    'Pedido descartado.',
+                  ),
+                  child: const Text('Descartar'),
+                ),
+                FilledButton.icon(
+                  key: Key('generate_reset_${user.username}'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                  icon: const Icon(Icons.pin_outlined),
+                  label: const Text('Generar código'),
+                  onPressed: () => generateResetCode(context, ref, user, confirm: false),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Genera el código (con confirmación si nadie lo pidió) y lo muestra una sola vez.
+Future<void> generateResetCode(
+  BuildContext context,
+  WidgetRef ref,
+  ManagedUser user, {
+  required bool confirm,
+}) async {
+  if (confirm) {
+    final ok = await confirmDialog(
+      context,
+      title: 'Restablecer contraseña',
+      message: '${user.displayName} perderá la sesión en sus teléfonos. Te daremos un código '
+          'para que elija una contraseña nueva.',
+      confirmLabel: 'Generar código',
+    );
+    if (!ok || !context.mounted) return;
+  }
+  final messenger = ScaffoldMessenger.of(context);
+  final ResetCode code;
+  try {
+    code = await ref.read(adminUsersProvider.notifier).createResetCode(user);
+  } on ApiException catch (e) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(e.message)));
+    return;
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => _ResetCodeDialog(user: user, code: code),
+  );
+}
+
+class _ResetCodeDialog extends StatelessWidget {
+  const _ResetCodeDialog({required this.user, required this.code});
+  final ManagedUser user;
+  final ResetCode code;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final e = code.expiresAt;
+    return AlertDialog(
+      title: const Text('Código para restablecer'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Dáselo a ${user.displayName} (@${user.username}) en persona o por mensaje. '
+                'En la app: "¿Olvidaste tu contraseña?" → "Tengo un código".'),
+            const SizedBox(height: 16),
+            SelectableText(
+              code.code,
+              key: const Key('reset_code'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 4,
+                fontFamily: 'monospace',
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Sirve una sola vez, hasta el ${formatDayShort(e)} a las ${two(e.hour)}:${two(e.minute)}. '
+              'No se vuelve a mostrar.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton.icon(
+          key: const Key('copy_reset_code'),
+          icon: const Icon(Icons.copy),
+          label: const Text('Copiar'),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(
+              text: 'Tu código para la app idp San Blas: ${code.code}',
+            ));
+            if (context.mounted) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(const SnackBar(content: Text('Código copiado.')));
+            }
+          },
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Listo'),
+        ),
+      ],
+    );
+  }
+}
+
+enum _Action { resetPassword, disable, enable, removeAdmin, delete }
 
 class _MemberTile extends ConsumerWidget {
   const _MemberTile({required this.user, required this.isMe});
@@ -172,6 +329,7 @@ class _MemberTile extends ConsumerWidget {
           Text('@${user.username}'),
           if (user.isAdmin) _Tag('Admin', theme.colorScheme.primary),
           if (user.isDisabled) _Tag('Deshabilitado', theme.colorScheme.error),
+          if (user.resetCodeExpiresAt != null) _Tag('Código pendiente', theme.colorScheme.tertiary),
         ],
       ),
       trailing: isMe
@@ -181,6 +339,10 @@ class _MemberTile extends ConsumerWidget {
               tooltip: 'Acciones',
               onSelected: (a) => _onAction(context, ref, a),
               itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: _Action.resetPassword,
+                  child: Text('Restablecer contraseña'),
+                ),
                 if (user.isDisabled)
                   const PopupMenuItem(value: _Action.enable, child: Text('Habilitar'))
                 else
@@ -197,6 +359,8 @@ class _MemberTile extends ConsumerWidget {
     final users = ref.read(adminUsersProvider.notifier);
     final name = user.displayName;
     switch (action) {
+      case _Action.resetPassword:
+        await generateResetCode(context, ref, user, confirm: true);
       case _Action.enable:
         await _act(context, () => users.enable(user), '$name puede volver a entrar.');
       case _Action.disable:

@@ -30,6 +30,12 @@ abstract class AuthRepository {
     required String avatarKey,
   });
   Future<AppUser> me();
+
+  /// "¿Olvidaste tu contraseña?": un admin verá el pedido (misma respuesta si el ID no existe).
+  Future<void> requestPasswordReset(String username);
+
+  /// Con el código que dio un admin: contraseña nueva y sesión iniciada.
+  Future<AppUser> confirmPasswordReset(String username, String code, String newPassword);
   Future<AppUser> updateProfile({String? username, String? displayName, String? avatarKey});
   Future<AppUser> changePassword(String currentPassword, String newPassword);
   Future<ElevateResult> elevate(String masterPassword);
@@ -90,6 +96,27 @@ class HttpAuthRepository implements AuthRepository {
         'displayName': displayName,
         'password': password,
         'avatarKey': avatarKey,
+      });
+
+  @override
+  Future<void> requestPasswordReset(String username) async {
+    try {
+      await _dio.post(
+        '/auth/password-reset/request',
+        data: {'username': username},
+        options: _public,
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  @override
+  Future<AppUser> confirmPasswordReset(String username, String code, String newPassword) =>
+      _authenticate('/auth/password-reset/confirm', {
+        'username': username,
+        'code': code,
+        'newPassword': newPassword,
       });
 
   @override

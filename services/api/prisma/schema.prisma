@@ -44,6 +44,12 @@ model User {
   createdAt    DateTime   @default(now()) @map("created_at")
   deletedAt    DateTime?  @map("deleted_at")
 
+  // Restablecer contraseña: pedido del usuario y código de un solo uso que genera un admin
+  resetRequestedAt  DateTime? @map("reset_requested_at")
+  resetCodeHash     String?   @map("reset_code_hash")
+  resetCodeExpires  DateTime? @map("reset_code_expires_at")
+  resetCodeAttempts Int       @default(0) @map("reset_code_attempts")
+
   songs             Song[]
   setlists          Setlist[]
   calendarEvents    CalendarEvent[]

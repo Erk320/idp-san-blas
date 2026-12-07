@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idp_san_blas/core/network/api_exception.dart';
 import 'package:idp_san_blas/core/router.dart';
@@ -31,6 +32,8 @@ FakeAdminRepository teamAdmin() => FakeAdminRepository(users: [
     ]);
 
 void main() {
+  resetPasswordTests();
+
   group('cuenta pendiente', () {
     testWidgets('al registrarse espera la aprobación y no ve el equipo', (tester) async {
       final repo = FakeAuthRepository(signedInAs: pendingUser);
@@ -243,6 +246,102 @@ void main() {
     expect(auditSentence(entry('master_password.change')), 'ANA cambió la Master Password');
     expect(auditSentence(entry('song.delete', label: 'X', actor: null)),
         'Usuario eliminado envió a la papelera X');
-    expect(auditActionLabels.length, 21);
+    expect(auditActionLabels.length, 22);
+  });
+}
+
+void resetPasswordTests() {
+  group('restablecer contraseña', () {
+    testWidgets('el usuario pide ayuda desde el login', (tester) async {
+      final repo = FakeAuthRepository();
+      await pumpApp(tester, repo);
+      await tapOn(tester, find.byKey(const Key('login_forgot')));
+      expect(find.text('Recuperar contraseña'), findsOneWidget);
+
+      await tapOn(tester, find.byKey(const Key('forgot_submit')));
+      expect(find.text('Escribe tu ID.'), findsOneWidget);
+      await tester.enterText(fieldByKey('forgot_username'), ' Ana ');
+      await tapOn(tester, find.byKey(const Key('forgot_submit')));
+      expect(repo.calls, contains('resetRequest:ana'));
+      expect(find.byKey(const Key('forgot_requested')), findsOneWidget);
+    });
+
+    testWidgets('con el código elige contraseña nueva y entra', (tester) async {
+      final repo = FakeAuthRepository()..resetCode = 'K7P-4QX';
+      await pumpApp(tester, repo);
+      await tapOn(tester, find.byKey(const Key('login_forgot')));
+      await tapOn(tester, find.text('Tengo un código'));
+
+      await tester.enterText(fieldByKey('forgot_username'), 'ana');
+      await tester.enterText(fieldByKey('forgot_code'), 'AAA-AAA');
+      await tester.enterText(fieldByKey('forgot_password'), 'nueva-clave-456');
+      await tester.enterText(fieldByKey('forgot_confirm'), 'otra-cosa-789');
+      await tapOn(tester, find.byKey(const Key('forgot_submit')));
+      expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
+
+      await tester.enterText(fieldByKey('forgot_confirm'), 'nueva-clave-456');
+      await tapOn(tester, find.byKey(const Key('forgot_submit')));
+      expect(find.textContaining('El código no es correcto'), findsOneWidget);
+
+      await tester.enterText(fieldByKey('forgot_code'), 'k7p4qx');
+      await tapOn(tester, find.byKey(const Key('forgot_submit')));
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(repo.password, 'nueva-clave-456');
+    });
+
+    testWidgets('el admin ve el pedido, genera el código y lo copia', (tester) async {
+      final admin = FakeAdminRepository(users: [
+        managedUser('a1', 'pastor', displayName: 'Pastor Juan', role: 'admin'),
+        managedUser('u1', 'ana', displayName: 'Ana Pérez', resetRequested: true),
+      ]);
+      await pumpApp(tester, FakeAuthRepository(signedInAs: testAdmin), admin: admin);
+      await tapOn(tester, find.widgetWithText(NavigationDestination, 'Perfil'));
+      expect(find.text('1 pedido de contraseña'), findsOneWidget);
+
+      await tapOn(tester, find.byKey(const Key('profile_admin_panel')));
+      await tapOn(tester, find.byKey(const Key('admin_users')));
+      expect(find.text('Pidieron restablecer contraseña'), findsOneWidget);
+      await tapOn(tester, find.byKey(const Key('generate_reset_ana')));
+      expect(admin.calls, contains('resetCode:u1'));
+      expect(find.text('K7P-4QX'), findsOneWidget);
+
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform,
+          (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await tapOn(tester, find.byKey(const Key('copy_reset_code')));
+      expect(copied, contains('K7P-4QX'));
+
+      await tapOn(tester, find.text('Listo'));
+      expect(find.text('Pidieron restablecer contraseña'), findsNothing);
+      expect(find.text('Código pendiente'), findsOneWidget);
+    });
+
+    testWidgets('el admin restablece sin pedido (con confirmación) o descarta un pedido',
+        (tester) async {
+      final admin = FakeAdminRepository(users: [
+        managedUser('a1', 'pastor', displayName: 'Pastor Juan', role: 'admin'),
+        managedUser('u1', 'ana', displayName: 'Ana Pérez'),
+        managedUser('u2', 'bob', displayName: 'Bob Díaz', resetRequested: true),
+      ]);
+      await openAdminPanel(tester, admin);
+      await tapOn(tester, find.byKey(const Key('admin_users')));
+
+      await tapOn(tester, find.byKey(const Key('dismiss_reset_bob')));
+      expect(admin.calls, contains('dismissReset:u2'));
+      expect(find.byKey(const Key('reset_request_bob')), findsNothing);
+
+      await tapOn(tester, find.byKey(const Key('user_menu_ana')));
+      await tapOn(tester, find.text('Restablecer contraseña'));
+      expect(find.textContaining('perderá la sesión'), findsOneWidget);
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Generar código'));
+      expect(find.byKey(const Key('reset_code')), findsOneWidget);
+    });
   });
 }

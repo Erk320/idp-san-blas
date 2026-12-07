@@ -90,6 +90,12 @@ export const Errors = {
       'ULTIMO_ADMIN',
       'La app debe tener al menos un administrador activo.',
     ),
+  codigoInvalido: () =>
+    new AppError(
+      HttpStatus.BAD_REQUEST,
+      'CODIGO_INVALIDO',
+      'El código no es correcto o ya venció. Pide uno nuevo a un administrador.',
+    ),
   demasiadosIntentos: (minutes: number) =>
     new AppError(
       HttpStatus.TOO_MANY_REQUESTS,

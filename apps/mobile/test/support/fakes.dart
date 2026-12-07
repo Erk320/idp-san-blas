@@ -46,6 +46,9 @@ class FakeAuthRepository implements AuthRepository {
   String password;
   String masterPassword = 'Master Password';
   bool masterMustChange = true;
+
+  /// Código que generó un admin para restablecer la contraseña de `ana`.
+  String? resetCode;
   final calls = <String>[];
 
   @override
@@ -95,6 +98,28 @@ class FakeAuthRepository implements AuthRepository {
 
   /// Lo que hace un admin desde su teléfono: aprobar la cuenta pendiente.
   void approveCurrent() => _user = _user!.copyWith(status: 'active');
+
+  @override
+  Future<void> requestPasswordReset(String username) async {
+    calls.add('resetRequest:$username');
+  }
+
+  @override
+  Future<AppUser> confirmPasswordReset(String username, String code, String newPassword) async {
+    calls.add('resetConfirm:$username');
+    final normalized = code.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+    if (username != testUser.username ||
+        resetCode == null ||
+        normalized != resetCode!.replaceAll('-', '')) {
+      throw const ApiException(
+        'CODIGO_INVALIDO',
+        'El código no es correcto o ya venció. Pide uno nuevo a un administrador.',
+      );
+    }
+    resetCode = null;
+    password = newPassword;
+    return _user = testUser;
+  }
 
   @override
   Future<AppUser> me() async {

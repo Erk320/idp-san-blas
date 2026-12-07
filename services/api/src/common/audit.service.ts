@@ -9,6 +9,7 @@ export type AuditAction =
   | 'user.enable'
   | 'user.demote'
   | 'user.delete'
+  | 'user.password_reset'
   | 'master_password.change'
   | 'song.create'
   | 'song.update'

@@ -45,6 +45,16 @@ class AdminUsersController extends AutoDisposeAsyncNotifier<List<ManagedUser>> {
   Future<void> enable(ManagedUser u) => _run(() => _repo.setStatus(u.id, 'active'));
   Future<void> removeAdmin(ManagedUser u) => _run(() => _repo.removeAdmin(u.id));
 
+  /// Devuelve el código para mostrarlo una sola vez al admin.
+  Future<ResetCode> createResetCode(ManagedUser u) async {
+    final code = await _repo.createResetCode(u.id);
+    await refresh();
+    return code;
+  }
+
+  Future<void> dismissResetRequest(ManagedUser u) =>
+      _run(() => _repo.dismissResetRequest(u.id));
+
   /// Rechazar una cuenta pendiente también la elimina.
   Future<void> delete(ManagedUser u) => _run(() => _repo.deleteUser(u.id));
 
@@ -54,10 +64,30 @@ class AdminUsersController extends AutoDisposeAsyncNotifier<List<ManagedUser>> {
   }
 }
 
-/// Cuentas esperando aprobación (para el aviso en Perfil y en el panel).
+/// Cuentas esperando aprobación y pedidos de contraseña (aviso en Perfil y en el panel).
 final pendingUsersCountProvider = Provider.autoDispose<int>(
-  (ref) => ref.watch(adminUsersProvider).valueOrNull?.where((u) => u.isPending).length ?? 0,
+  (ref) =>
+      ref
+          .watch(adminUsersProvider)
+          .valueOrNull
+          ?.where((u) => u.isPending || u.resetRequested)
+          .length ??
+      0,
 );
+
+/// "1 cuenta espera aprobación", "2 pedidos de contraseña"…
+final adminNoticeProvider = Provider.autoDispose<String?>((ref) {
+  final users = ref.watch(adminUsersProvider).valueOrNull ?? const [];
+  final pending = users.where((u) => u.isPending).length;
+  final resets = users.where((u) => !u.isPending && u.resetRequested).length;
+  final parts = [
+    if (pending == 1) '1 cuenta espera aprobación',
+    if (pending > 1) '$pending cuentas esperan aprobación',
+    if (resets == 1) '1 pedido de contraseña',
+    if (resets > 1) '$resets pedidos de contraseña',
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+});
 
 final trashProvider = FutureProvider.autoDispose<List<TrashedSong>>(
   (ref) => ref.watch(adminRepositoryProvider).trash(),

@@ -65,6 +65,13 @@ class AuthController extends Notifier<AuthState> {
     state = SignedIn(user);
   }
 
+  Future<void> confirmPasswordReset(String username, String code, String newPassword) async {
+    final user = await ref
+        .read(authRepositoryProvider)
+        .confirmPasswordReset(username, code, newPassword);
+    state = SignedIn(user);
+  }
+
   Future<void> register({
     required String username,
     required String displayName,
