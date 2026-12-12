@@ -22,7 +22,7 @@ Si falta la contraseña, el workflow falla en lugar de subir el respaldo sin cif
 ## Restaurar (en Windows)
 
 Necesitas [Gpg4win](https://gpg4win.org) y las herramientas de línea de comandos de
-PostgreSQL 16 (`pg_restore`).
+PostgreSQL 18 (`pg_restore`), la versión de la base en Neon.
 
 1. Descarga el artefacto desde Actions (llega como `.zip`) y descomprímelo.
 2. Descifra (pide la frase):
