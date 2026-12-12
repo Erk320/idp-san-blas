@@ -1,5 +1,8 @@
 name: db-backup
 
+# Respaldo diario de la base. El repositorio es público: el respaldo se sube SOLO cifrado
+# con BACKUP_PASSPHRASE (ver docs/RESPALDOS.md). Sin esa contraseña no se puede abrir.
+
 on:
   schedule:
     - cron: '0 7 * * *' # diario, 07:00 UTC
@@ -9,29 +12,40 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
-      - name: Verificar secreto
+      - name: Verificar secretos
         id: check
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
             echo "::notice::Secreto DATABASE_URL no configurado; se omite el respaldo."
             echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Falta el secreto BACKUP_PASSPHRASE: nunca se sube un respaldo sin cifrar."
+            exit 1
           fi
       - name: Instalar pg_dump 16
         if: steps.check.outputs.skip != 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
-      - name: Respaldar base de datos
+      - name: Respaldar y cifrar la base de datos
         if: steps.check.outputs.skip != 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
+          set -euo pipefail
           FILE="idp-san-blas-$(date -u +%Y%m%d-%H%M).dump"
           /usr/lib/postgresql/16/bin/pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" -f "$FILE"
-          echo "BACKUP_FILE=$FILE" >> "$GITHUB_ENV"
+          # La contraseña entra por stdin, no como argumento visible en la lista de procesos.
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$FILE.gpg" "$FILE" <<< "$BACKUP_PASSPHRASE"
+          rm -f "$FILE"
+          echo "BACKUP_FILE=$FILE.gpg" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.skip != 'true'
         with:
           name: ${{ env.BACKUP_FILE }}
           path: ${{ env.BACKUP_FILE }}
+          if-no-files-found: error
           retention-days: 30

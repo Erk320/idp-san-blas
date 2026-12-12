@@ -235,7 +235,7 @@ idp-san-blas/
 
 **Secretos**
 
-- GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`, `DATABASE_URL` (para backups).
+- GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`, `DATABASE_URL` y `BACKUP_PASSPHRASE` (para backups cifrados; ver `docs/RESPALDOS.md`).
 - Render: `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN`.
 - La Master Password inicial no se guarda como secreto en texto: la semilla la hashea una sola vez.
 
