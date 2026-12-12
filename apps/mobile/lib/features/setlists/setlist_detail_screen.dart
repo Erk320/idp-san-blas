@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../core/dates.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
+import '../../core/sync/team_data_controller.dart';
 import '../announcements/pulsing_badge.dart';
 import '../auth/auth_controller.dart';
 import '../comments/comments_screen.dart';
@@ -174,12 +176,7 @@ class _SetlistView extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(setlistProvider(setlist.id));
-            try {
-              await ref.read(setlistProvider(setlist.id).future);
-            } catch (_) {}
-          },
+          onRefresh: () => syncTeamData(ref),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),

@@ -95,6 +95,12 @@ class _SongView extends ConsumerWidget {
           title: Text(song.title, overflow: TextOverflow.ellipsis),
           actions: [
             IconButton(
+              key: const Key('song_stage'),
+              tooltip: 'Modo escenario',
+              icon: const Icon(Icons.slideshow_outlined),
+              onPressed: () => context.go('/inicio/alabanza/${song.id}/escenario'),
+            ),
+            IconButton(
               key: const Key('toggle_chords'),
               tooltip: settings.showChords ? 'Ver solo letra' : 'Ver acordes',
               icon: Icon(settings.showChords ? Icons.music_note : Icons.music_off),
@@ -139,15 +145,26 @@ class _SongView extends ConsumerWidget {
 /// Letra con acordes y controles de tono y tamaño. [assignedKey] es el tono fijado en
 /// el setlist; el ajuste personal del músico se aplica encima.
 class SongSheetView extends ConsumerWidget {
-  const SongSheetView({super.key, required this.song, this.assignedKey});
+  const SongSheetView({
+    super.key,
+    required this.song,
+    this.assignedKey,
+    this.stage = false,
+    this.controller,
+  });
 
   final Song song;
   final String? assignedKey;
+
+  /// Modo escenario: solo el tono y la letra, más grande.
+  final bool stage;
+  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final settings = ref.watch(songViewSettingsProvider);
+    final stageFont = ref.watch(stageSettingsProvider.select((s) => s.fontSize));
     final semitones = ref.watch(personalKeyProvider(song.id)).valueOrNull ?? 0;
     final keyController = ref.read(personalKeyProvider(song.id).notifier);
     final original = MusicKey.parse(song.originalKey);
@@ -164,9 +181,11 @@ class SongSheetView extends ConsumerWidget {
       top: false,
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        key: const Key('song_sheet'),
+        controller: controller,
+        padding: EdgeInsets.fromLTRB(16, 12, 16, stage ? 96 : 32),
         children: [
-          if (details.isNotEmpty)
+          if (details.isNotEmpty && !stage)
             Text(details,
                 style: theme.textTheme.bodyMedium!.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -177,7 +196,7 @@ class SongSheetView extends ConsumerWidget {
             key: const Key('key_header'),
             style: theme.textTheme.titleMedium!.copyWith(fontWeight: FontWeight.bold),
           ),
-          if (original != null) ...[
+          if (original != null && !stage) ...[
             // Dos grupos que pasan a dos renglones en pantallas angostas o letra grande.
             Wrap(
               alignment: WrapAlignment.spaceBetween,
@@ -240,13 +259,13 @@ class SongSheetView extends ConsumerWidget {
               ),
             ),
           ],
-          const Divider(height: 24),
+          Divider(height: stage ? 16 : 24),
           ChordSheet(
             document: parseChordPro(song.content),
             // Los acordes están escritos en el tono original.
             semitones: current == null ? 0 : current.root - original!.root,
             spelling: current?.spelling ?? Spelling.sharps,
-            fontSize: settings.fontSize,
+            fontSize: stage ? stageFont : settings.fontSize,
             showChords: settings.showChords,
           ),
         ],

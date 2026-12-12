@@ -7,7 +7,7 @@ import { Observable, Subject } from 'rxjs';
  * - `users`: altas y cambios de cuentas, solo para admins.
  * - `session`: `{ userId }`, solo para ese usuario: su cuenta cambió y debe revalidarla.
  */
-export type StreamEventType = 'comment' | 'announcement' | 'users' | 'session';
+export type StreamEventType = 'comment' | 'announcement' | 'users' | 'session' | 'sync';
 
 export interface StreamEvent {
   type: StreamEventType;

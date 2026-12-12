@@ -77,6 +77,12 @@ class FakePlanningRepository implements PlanningRepository {
     );
   }
 
+  /// Todo lo guardado, sin registrar llamadas (para la sincronización simulada).
+  ({List<Setlist> setlists, List<CalendarEvent> events}) snapshot() => (
+        setlists: [for (final id in _setlists.keys) _build(id)],
+        events: [for (final e in _events) _event(e)],
+      );
+
   CalendarEvent _event(_StoredEvent e) {
     final s = e.setlistId == null ? null : _setlists[e.setlistId];
     return CalendarEvent(

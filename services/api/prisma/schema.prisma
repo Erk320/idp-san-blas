@@ -199,6 +199,17 @@ model AppSetting {
   @@map("app_settings")
 }
 
+/// Setlists y eventos borrados (no tienen borrado suave): para la sincronización por deltas.
+model SyncDeletion {
+  id        Int      @id @default(autoincrement())
+  entity    String // 'setlist' | 'event'
+  entityId  String   @map("entity_id")
+  deletedAt DateTime @default(now()) @map("deleted_at")
+
+  @@index([deletedAt])
+  @@map("sync_deletions")
+}
+
 model AuditLog {
   id        String   @id @default(uuid()) @db.Uuid
   actorId   String?  @map("actor_id") @db.Uuid

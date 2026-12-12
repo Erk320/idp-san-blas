@@ -3,6 +3,7 @@ import { Prisma, Song, User } from '@prisma/client';
 import { AuditService } from '../common/audit.service';
 import { Errors } from '../common/app-error';
 import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { buildSearchText, normalizeForSearch } from './search-text';
 import {
   CreateSongDto,
@@ -18,7 +19,14 @@ export class SongsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly realtime: RealtimeService,
   ) {}
+
+  /** Avisa en vivo a los teléfonos que hay cambios para sincronizar. */
+  private changed<T>(value: T): T {
+    this.realtime.emit('sync', { entity: 'song' });
+    return value;
+  }
 
   async list(query: SongQueryDto): Promise<SongSummaryDto[]> {
     const where: Prisma.SongWhereInput = { deletedAt: null };
@@ -36,7 +44,7 @@ export class SongsService {
   }
 
   async create(actor: User, dto: CreateSongDto): Promise<SongDto> {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const song = await tx.song.create({
         data: {
           ...dto,
@@ -47,6 +55,7 @@ export class SongsService {
       await this.audit.log(actor.id, 'song.create', `song:${song.id}`, tx);
       return SongDto.fromSong(song);
     });
+    return this.changed(result);
   }
 
   async update(actor: User, id: string, dto: UpdateSongDto): Promise<SongDto> {
@@ -56,11 +65,12 @@ export class SongsService {
       dto.author !== undefined ? dto.author : current.author,
       dto.content ?? current.content,
     );
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const song = await tx.song.update({ where: { id }, data: { ...dto, searchText } });
       await this.audit.log(actor.id, 'song.update', `song:${id}`, tx);
       return SongDto.fromSong(song);
     });
+    return this.changed(result);
   }
 
   /** Borrado suave: la alabanza pasa a la papelera (restaurable desde el panel admin, Fase 6). */
@@ -70,6 +80,7 @@ export class SongsService {
       await tx.song.update({ where: { id }, data: { deletedAt: new Date() } });
       await this.audit.log(actor.id, 'song.delete', `song:${id}`, tx);
     });
+    this.changed(null);
   }
 
   /** Papelera: las quitadas más recientes primero. */
@@ -85,11 +96,12 @@ export class SongsService {
   async restore(actor: User, id: string): Promise<SongDto> {
     const song = await this.prisma.song.findUnique({ where: { id } });
     if (!song || !song.deletedAt) throw Errors.alabanzaNoEncontrada();
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const restored = await tx.song.update({ where: { id }, data: { deletedAt: null } });
       await this.audit.log(actor.id, 'song.restore', `song:${id}`, tx);
       return SongDto.fromSong(restored);
     });
+    return this.changed(result);
   }
 
   private async findActive(id: string): Promise<Song> {

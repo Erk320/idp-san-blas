@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/dates.dart';
 import '../../core/network/api_exception.dart';
+import '../../core/sync/team_data_controller.dart';
 import 'data/calendar_event.dart';
 import '../setlists/planning_providers.dart';
 import 'day_sheet.dart';
@@ -80,12 +81,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(calendarMonthProvider(_month));
-            try {
-              await ref.read(calendarMonthProvider(_month).future);
-            } catch (_) {}
-          },
+          onRefresh: () => syncTeamData(ref),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),

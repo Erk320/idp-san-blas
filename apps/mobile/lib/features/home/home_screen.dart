@@ -5,16 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/sync/team_data_controller.dart';
 import '../../core/widgets/idp_logo.dart';
 import '../auth/auth_controller.dart';
 import '../songs/data/song.dart';
-import '../setlists/planning_providers.dart';
 import '../songs/songs_providers.dart';
 import 'next_service_card.dart';
 
 /// Inicio: buscador y lista de todas las alabanzas, con filtros por etiqueta y tono.
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.selectedId});
+
+  /// En tabletas: la alabanza abierta en el panel de detalle.
+  final String? selectedId;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -46,15 +49,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     setState(() {});
   }
 
-  Future<void> _refresh() async {
-    invalidateSongs(ref);
-    ref.invalidate(nextServiceProvider);
-    try {
-      await ref.read(songResultsProvider.future);
-    } catch (_) {
-      // El error se muestra en la lista.
-    }
-  }
+  Future<void> _refresh() => syncTeamData(ref);
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +71,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       floatingActionButton: isAdmin
           ? FloatingActionButton(
               key: const Key('add_song'),
+              // En tableta la lista vive junto a otras pantallas: sin animación compartida.
+              heroTag: null,
               tooltip: 'Agregar alabanza',
               onPressed: () => context.go('/inicio/nueva'),
               child: const Icon(Icons.add),
@@ -168,7 +165,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.only(bottom: 88),
                       itemCount: songs.length,
                       separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) => _SongTile(songs[i]),
+                      itemBuilder: (context, i) =>
+                          _SongTile(songs[i], selected: songs[i].id == widget.selectedId),
                     );
                   },
                 ),
@@ -182,9 +180,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _SongTile extends StatelessWidget {
-  const _SongTile(this.song);
+  const _SongTile(this.song, {this.selected = false});
 
   final SongSummary song;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -195,6 +194,7 @@ class _SongTile extends StatelessWidget {
     ].join(' · ');
     return ListTile(
       minVerticalPadding: 12,
+      selected: selected,
       title: Text(song.title),
       subtitle:
           details.isEmpty ? null : Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),

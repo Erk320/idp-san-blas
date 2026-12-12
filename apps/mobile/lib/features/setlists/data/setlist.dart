@@ -12,6 +12,8 @@ class SetlistEventRef {
 
   DateTime get day => parseDay(date)!;
 
+  Map<String, dynamic> toJson() => {'id': id, 'date': date, 'title': title};
+
   factory SetlistEventRef.fromJson(Map<String, dynamic> json) => SetlistEventRef(
         id: json['id'] as String,
         date: json['date'] as String,
@@ -35,6 +37,14 @@ class SetlistSongRef {
 
   /// La alabanza está en la papelera.
   final bool deleted;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'author': author,
+        'originalKey': originalKey,
+        'deleted': deleted,
+      };
 
   factory SetlistSongRef.fromJson(Map<String, dynamic> json) => SetlistSongRef(
         id: json['id'] as String,
@@ -61,6 +71,12 @@ class SetlistItem {
         keyOverride: keyOverride != null ? keyOverride() : this.keyOverride,
         note: note != null ? note() : this.note,
       );
+
+  Map<String, dynamic> toJson() => {
+        'keyOverride': keyOverride,
+        'note': note,
+        'song': song.toJson(),
+      };
 
   Map<String, dynamic> toInputJson() => {
         'songId': song.id,
@@ -129,6 +145,16 @@ class Setlist extends SetlistSummary {
   }) : super(itemCount: items.length);
 
   final List<SetlistItem> items;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'source': source,
+        'itemCount': items.length,
+        'events': [for (final e in events) e.toJson()],
+        'createdAt': createdAt?.toUtc().toIso8601String(),
+        'items': [for (final i in items) i.toJson()],
+      };
 
   factory Setlist.fromJson(Map<String, dynamic> json) {
     final s = SetlistSummary.fromJson(json);
