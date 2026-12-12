@@ -39,3 +39,4 @@ Thumbs.db
 
 # Herramientas locales de Android (adb), no son parte del proyecto
 /platform-tools/
+.neon
