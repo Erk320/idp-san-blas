@@ -24,6 +24,11 @@ describe('GET /api/v1/health (e2e)', () => {
     expect(res.body.db).toBe('ok');
   });
 
+  it('GET /health/live responde sin sesión y sin datos de la base', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/health/live').expect(200);
+    expect(res.body).toEqual({ status: 'ok', uptime: expect.any(Number) });
+  });
+
   it('devuelve errores con formato { code, message }', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/no-existe').expect(404);
     expect(res.body).toEqual({ code: 'NO_ENCONTRADO', message: expect.any(String) });

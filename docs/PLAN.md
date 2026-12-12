@@ -169,7 +169,7 @@ La app nunca toca la base de datos directamente: todo pasa por la API, que aplic
 | Calendario | `GET /calendar?from=&to=` · `POST /calendar/events` · `PATCH /calendar/events/:id` · `DELETE /calendar/events/:id` |
 | Comentarios | `GET /comments?targetType=&targetId=&cursor=` · `POST /comments` · `PATCH /comments/:id` · `DELETE /comments/:id` · `GET /stream` (SSE) |
 | Comunicados | `GET /announcements` · `GET /announcements/unread-count` · `POST /announcements` (admin) · `POST /announcements/:id/read` |
-| Sistema | `GET /health` · `GET /sync?since=` |
+| Sistema | `GET /health` · `GET /health/live` (chequeo de Render, sin base) · `GET /sync?since=` |
 
 Todas las respuestas de error con el mismo formato `{ code, message }` en español; validación con DTOs; documentación automática con Swagger en `/docs`.
 
@@ -235,8 +235,8 @@ idp-san-blas/
 
 **Secretos**
 
-- GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`, `DATABASE_URL` (para backups).
-- Render: `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN`.
+- GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`, `DATABASE_URL` (para backups); `SOURCE_DATABASE_URL` y `TARGET_DATABASE_URL` solo durante la copia a Neon.
+- Render: `DATABASE_URL` (URL directa de Neon, ver `docs/MIGRACION-NEON.md`), `JWT_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN`.
 - La Master Password inicial no se guarda como secreto en texto: la semilla la hashea una sola vez.
 
 ## 12. Riesgos y consideraciones

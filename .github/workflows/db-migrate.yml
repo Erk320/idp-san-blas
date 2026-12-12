@@ -1,0 +1,79 @@
+name: db-migrate
+
+# Copia única de la base de Render a Neon (ver docs/MIGRACION-NEON.md).
+# Se ejecuta solo a mano. Las URLs viven en los secretos y nunca se imprimen; la copia
+# sin cifrar solo existe en la máquina temporal de GitHub y no se sube como artefacto.
+#   revisar: prueba las dos conexiones, cuenta filas en Render y confirma que Neon está vacía.
+#   copiar:  lo mismo, copia todo y compara las filas de cada tabla en las dos bases.
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'revisar (no cambia nada) o copiar'
+        type: choice
+        options: [revisar, copiar]
+        default: revisar
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+      TARGET_DATABASE_URL: ${{ secrets.TARGET_DATABASE_URL }}
+      PG: /usr/lib/postgresql/16/bin
+    steps:
+      - name: Verificar secretos
+        run: |
+          if [ -z "$SOURCE_DATABASE_URL" ] || [ -z "$TARGET_DATABASE_URL" ]; then
+            echo "::error::Faltan los secretos SOURCE_DATABASE_URL (Render) y/o TARGET_DATABASE_URL (Neon)."
+            exit 1
+          fi
+          case "$TARGET_DATABASE_URL" in
+            *-pooler.*)
+              echo "::error::TARGET_DATABASE_URL es la conexión 'pooled' de Neon. Usa la directa (sin '-pooler')."
+              exit 1 ;;
+          esac
+      - name: Instalar herramientas de PostgreSQL 16
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
+      - name: Revisar conexiones
+        run: |
+          set -euo pipefail
+          echo "Render: $("$PG/psql" "$SOURCE_DATABASE_URL" -tAc 'show server_version')"
+          echo "Neon:   $("$PG/psql" "$TARGET_DATABASE_URL" -tAc 'show server_version')"
+          echo "Filas en Render:"
+          for t in $("$PG/psql" "$SOURCE_DATABASE_URL" -tAc "select tablename from pg_tables where schemaname = 'public' order by 1"); do
+            printf '  %-24s %s\n' "$t" "$("$PG/psql" "$SOURCE_DATABASE_URL" -tAc "select count(*) from \"$t\"")"
+          done
+          n=$("$PG/psql" "$TARGET_DATABASE_URL" -tAc "select count(*) from pg_tables where schemaname = 'public'")
+          if [ "$n" != "0" ]; then
+            echo "::error::La base de Neon ya tiene $n tablas. Para no mezclar datos, la copia solo se hace sobre una base vacía (crea una nueva en Neon)."
+            exit 1
+          fi
+          echo "Neon está vacía: lista para copiar."
+      - name: Copiar Render → Neon
+        if: inputs.modo == 'copiar'
+        run: |
+          set -euo pipefail
+          "$PG/pg_dump" --format=custom --no-owner --no-acl "$SOURCE_DATABASE_URL" -f copia.dump
+          # --no-comments: el comentario del esquema public pertenece al dueño de Neon.
+          "$PG/pg_restore" --no-owner --no-acl --no-comments --exit-on-error \
+            -d "$TARGET_DATABASE_URL" copia.dump
+          rm -f copia.dump
+      - name: Comparar filas
+        if: inputs.modo == 'copiar'
+        run: |
+          set -euo pipefail
+          fail=0
+          for t in $("$PG/psql" "$SOURCE_DATABASE_URL" -tAc "select tablename from pg_tables where schemaname = 'public' order by 1"); do
+            a=$("$PG/psql" "$SOURCE_DATABASE_URL" -tAc "select count(*) from \"$t\"")
+            b=$("$PG/psql" "$TARGET_DATABASE_URL" -tAc "select count(*) from \"$t\"" 2>/dev/null || echo 'falta')
+            mark='ok'
+            if [ "$a" != "$b" ]; then mark='DISTINTO'; fail=1; fi
+            printf '  %-24s Render %-8s Neon %-8s %s\n' "$t" "$a" "$b" "$mark"
+          done
+          if [ "$fail" = 1 ]; then
+            echo "::error::Las bases no coinciden (¿alguien guardó algo durante la copia?). No cambies DATABASE_URL en Render."
+            exit 1
+          fi
+          echo "::notice::Copia completa: todas las tablas coinciden. Ya puedes cambiar DATABASE_URL en Render."
