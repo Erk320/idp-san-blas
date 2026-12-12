@@ -21,7 +21,7 @@ jobs:
     env:
       SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
       TARGET_DATABASE_URL: ${{ secrets.TARGET_DATABASE_URL }}
-      PG: /usr/lib/postgresql/16/bin
+      PG: /usr/lib/postgresql/18/bin
     steps:
       - name: Verificar secretos
         run: |
@@ -34,8 +34,12 @@ jobs:
               echo "::error::TARGET_DATABASE_URL es la conexión 'pooled' de Neon. Usa la directa (sin '-pooler')."
               exit 1 ;;
           esac
-      - name: Instalar herramientas de PostgreSQL 16
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
+      # Neon usa Postgres 18 y Render 16: las herramientas 18 leen la 16 y escriben en la 18.
+      - name: Instalar herramientas de PostgreSQL 18
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
       - name: Revisar conexiones
         run: |
           set -euo pipefail

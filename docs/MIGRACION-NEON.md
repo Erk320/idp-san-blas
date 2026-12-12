@@ -14,14 +14,20 @@ Lo hace Claude cuando se lo pidas. Render vuelve a desplegar la API con el chequ
 `/api/v1/health/live`, que no consulta la base (si la consultara cada 5 s, Neon nunca se dormiría
 y gastaría sus 100 horas gratuitas del mes). La app sigue con la base de Render.
 
-## 2. Crear la base en Neon
+## 2. La base en Neon (ya creada)
 
-1. Crea una cuenta en [neon.com](https://neon.com) (plan Free).
-2. **New project**: nombre `idp-san-blas`, **Postgres 16**, región **AWS US West 2 (Oregon)**
-   (junto a la API de Render).
-3. **Connect** → desactiva **Connection pooling** → copia la URL. Debe verse como
-   `postgresql://neondb_owner:…@ep-….us-west-2.aws.neon.tech/neondb?sslmode=require…`
-   **sin** `-pooler` en el nombre del servidor.
+Proyecto `idp-san-blas` (`little-sunset-21110844`), rama `production`, región AWS US West 2
+(Oregon, junto a la API de Render), **Postgres 18**. Pasar de la 16 de Render a la 18 copiando
+los datos es el camino normal para subir de versión; la CI de la API ya prueba contra la 18.
+
+El repositorio está vinculado con `neon init`: `.neon` guarda los IDs del proyecto y
+`.env.local` las credenciales (los dos fuera de git). Ojo: esas credenciales apuntan a la base
+real. La API no lee `.env.local`, pero nunca las copies a `services/api/.env`: las pruebas e2e
+borran todas las tablas de la base que usan.
+
+Para la URL directa: Neon → proyecto → **Connect** → desactiva **Connection pooling** → copia.
+Debe verse como `postgresql://neondb_owner:…@ep-….us-west-2.aws.neon.tech/neondb?sslmode=require…`
+**sin** `-pooler` en el nombre del servidor (en `.env.local` es `DATABASE_URL_UNPOOLED`).
 
 ## 3. Guardar las dos direcciones en GitHub
 
