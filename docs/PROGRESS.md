@@ -110,4 +110,7 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Rendimiento: listas perezosas (`ListView.builder`), búsqueda y relaciones en memoria sin red, una sola petición `/sync` pequeña en lugar de recargar cada pantalla
 - [x] Pruebas: e2e de `/sync` (completo, deltas, borrados, evento en vivo, permisos) y widget (criterio en modo avión, volver la señal, auto-scroll, pantalla encendida, horizontal, tableta, accesibilidad)
 - [x] Base de datos en Neon (Postgres 18, plan gratuito que no vence) en lugar de la base gratuita de Render; se empezó de cero sin copiar los datos de prueba; verificado en teléfonos (`docs/MIGRACION-NEON.md`)
-- [ ] Verificar en teléfonos: abre y muestra el próximo setlist en modo avión (criterio de la fase)
+- [x] Verificado en teléfonos: abre y muestra el próximo setlist en modo avión (criterio de la fase), modo escenario y reconexión automática
+- [x] Ajustes tras la prueba: con la cuenta guardada la app abre al instante con lo guardado y despierta al servidor en segundo plano (antes esperaba hasta ~1 min con señal); "Escuchar referencia" en la alabanza abre el enlace de referencia (YouTube, etc.)
+- [x] Agregado: chat general del equipo, botón flotante en Inicio con aviso de no leídos (`targetType = team`, `targetId = general`)
+- [ ] Verificar en teléfonos los ajustes y el chat del equipo

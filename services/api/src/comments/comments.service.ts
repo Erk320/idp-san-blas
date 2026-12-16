@@ -16,6 +16,7 @@ import {
   CreateCommentDto,
   DEFAULT_PAGE,
   UpdateCommentDto,
+  TEAM_CHAT_ID,
 } from './comments.dto';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -215,6 +216,10 @@ export class CommentsService {
   /** La conversación debe existir; para escribir, la alabanza no puede estar en la papelera. */
   private async checkTarget(target: CommentTargetDto, writing: boolean): Promise<void> {
     const { targetType, targetId } = target;
+    if (targetType === 'team') {
+      if (targetId !== TEAM_CHAT_ID) throw Errors.conversacionNoEncontrada();
+      return;
+    }
     if (targetType === 'day') {
       if (!isValidDay(targetId)) throw Errors.diaInvalido();
       return;
