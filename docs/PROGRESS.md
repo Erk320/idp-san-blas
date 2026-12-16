@@ -123,6 +123,6 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Versión instalada al final de Perfil ("Versión 1.0.0" o "Versión de prueba")
 - [x] Guía de instalación de una página para el equipo y para publicar versiones (`docs/INSTALACION.md`)
 - [x] Pruebas: versiones, lectura del release de GitHub, aviso (nueva, al día, sin conexión, compilación de prueba, Más tarde, Descargar) y versión en Perfil
-- [ ] Ensayo del workflow `release` en verde (comprueba la llave de firma)
-- [ ] Release `v1.0.0` publicado
+- [x] Ensayo del workflow `release` en verde (llave de firma comprobada); el APK del ensayo probado en un teléfono muestra "Versión 1.0.0"
+- [x] Release `v1.0.0` publicado (15 dic 2026): https://github.com/Erk320/idp-san-blas/releases/tag/v1.0.0, APK firmado `idp-san-blas-v1.0.0.apk`
 - [ ] Piloto: el equipo instala desde GitHub Releases y usa la app un domingo real (criterio de la fase)
