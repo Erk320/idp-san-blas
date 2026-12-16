@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import 'package:idp_san_blas/core/database/local_database.dart';
 import 'package:idp_san_blas/core/dates.dart';
 import 'package:idp_san_blas/core/providers.dart';
 import 'package:idp_san_blas/core/screen_awake.dart';
+import 'package:idp_san_blas/core/widgets/link_opener.dart';
 import 'package:idp_san_blas/features/auth/data/app_user.dart';
 import 'package:idp_san_blas/features/announcements/announcements_providers.dart';
 import 'package:idp_san_blas/features/auth/data/auth_repository.dart';
@@ -125,9 +128,13 @@ class FakeAuthRepository implements AuthRepository {
     return _user = testUser;
   }
 
+  /// Si se asigna, `me()` espera a que se complete (servidor dormido despertando).
+  Completer<void>? meGate;
+
   @override
   Future<AppUser> me() async {
     calls.add('me');
+    await meGate?.future;
     if (meFailsWith != null) throw meFailsWith!;
     return _user!;
   }
@@ -322,6 +329,7 @@ Future<LocalDatabase> pumpApp(
   FakeAdminRepository? admin,
   FakeSyncRepository? sync,
   FakeScreenAwake? awake,
+  List<Uri>? openedLinks,
   LocalDatabase? database,
   Map<String, Object> prefs = const {},
 }) async {
@@ -355,6 +363,10 @@ Future<LocalDatabase> pumpApp(
         pulseAnimationsProvider.overrideWithValue(false),
         adminRepositoryProvider.overrideWithValue(admin ?? FakeAdminRepository()),
         screenAwakeProvider.overrideWithValue(awake ?? FakeScreenAwake()),
+        linkOpenerProvider.overrideWithValue((uri) async {
+          openedLinks?.add(uri);
+          return true;
+        }),
       ],
       child: const IdpApp(),
     ),

@@ -18,6 +18,7 @@ class CommentsScreen extends StatelessWidget {
   String get _fallbackTitle => switch (target.type) {
         'day' => formatDayShort(parseDay(target.id) ?? DateTime.now()),
         'setlist' => 'Setlist',
+        'team' => 'Chat del equipo',
         _ => 'Alabanza',
       };
 
@@ -29,7 +30,7 @@ class CommentsScreen extends StatelessWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Comentarios'),
+            Text(target.type == 'team' ? 'Equipo' : 'Comentarios'),
             Text(
               subject,
               key: const Key('chat_subject'),
@@ -45,9 +46,11 @@ class CommentsScreen extends StatelessWidget {
         bottom: false,
         child: CommentThread(
           target: target,
-          emptyText: target.type == 'day'
-              ? 'Aún no hay comentarios de este día.'
-              : 'Aún no hay comentarios de este setlist.',
+          emptyText: switch (target.type) {
+            'day' => 'Aún no hay comentarios de este día.',
+            'team' => 'Aún no hay mensajes. Escribe el primero para todo el equipo.',
+            _ => 'Aún no hay comentarios de este setlist.',
+          },
         ),
       ),
     );

@@ -49,7 +49,7 @@ La app nunca toca la base de datos directamente: todo pasa por la API, que aplic
 | `setlists` | id, name, created\_by, created\_at, source (`manual`/`calendar`) |  |
 | `setlist_items` | id, setlist\_id, song\_id, position, key\_override, note | La tonalidad asignada vive aquí, no en la alabanza |
 | `calendar_events` | id, date, title ("Culto dominical", "Ensayo"), setlist\_id, created\_by | Un día puede tener varios eventos |
-| `comments` | id, target\_type (`song`/`setlist`/`day`), target\_id, user\_id, body, created\_at, edited\_at, deleted\_at | Una sola tabla para los tres tipos de chat |
+| `comments` | id, target\_type (`song`/`setlist`/`day`/`team`), target\_id, user\_id, body, created\_at, edited\_at, deleted\_at | Una sola tabla para todos los chats (`team` = chat general del equipo, `target_id = 'general'`) |
 | `announcements` | id, title, body, pinned, created\_by, created\_at |  |
 | `announcement_reads` | user\_id, announcement\_id, read\_at | Calcula "no leídos" → brillo del ícono |
 | `app_settings` | key, value | `master_password_hash`, `master_password_must_change` |

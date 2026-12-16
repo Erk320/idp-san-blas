@@ -30,6 +30,7 @@ enum CommentTarget {
   song
   setlist
   day
+  team // chat general del equipo (target_id = 'general')
 }
 
 model User {
@@ -136,7 +137,7 @@ model CalendarEvent {
 model Comment {
   id         String        @id @default(uuid()) @db.Uuid
   targetType CommentTarget @map("target_type")
-  // uuid de alabanza/setlist, o fecha AAAA-MM-DD para el chat de un día
+  // uuid de alabanza/setlist, fecha AAAA-MM-DD para el chat de un día o 'general' (equipo)
   targetId   String        @map("target_id")
   userId     String        @map("user_id") @db.Uuid
   body       String

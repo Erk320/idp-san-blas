@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/widgets/link_opener.dart';
 import '../../core/widgets/form_dialog.dart';
 import '../auth/auth_controller.dart';
 import '../comments/comment_thread.dart';
@@ -190,6 +191,7 @@ class SongSheetView extends ConsumerWidget {
                 style: theme.textTheme.bodyMedium!.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 )),
+          if (!stage && (song.referenceUrl ?? '').isNotEmpty) ReferenceLink(url: song.referenceUrl!),
           const SizedBox(height: 4),
           Text(
             keyHeader(song.originalKey, semitones, assignedKey: assignedKey),
@@ -269,6 +271,42 @@ class SongSheetView extends ConsumerWidget {
             showChords: settings.showChords,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Escuchar referencia": abre el enlace de la alabanza (YouTube, Spotify…) fuera de la app.
+class ReferenceLink extends ConsumerWidget {
+  const ReferenceLink({super.key, required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final uri = Uri.tryParse(url);
+    final host = uri?.host.replaceFirst(RegExp(r'^(www|m)\.'), '') ?? '';
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: const Key('reference_link'),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+        icon: const Icon(Icons.play_circle_outline),
+        label: Text(
+          host.isEmpty ? 'Escuchar referencia' : 'Escuchar referencia · $host',
+          overflow: TextOverflow.ellipsis,
+        ),
+        onPressed: () async {
+          final opened = uri != null && await ref.read(linkOpenerProvider)(uri);
+          if (!opened && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('No se pudo abrir el enlace de referencia.')),
+            );
+          }
+        },
       ),
     );
   }

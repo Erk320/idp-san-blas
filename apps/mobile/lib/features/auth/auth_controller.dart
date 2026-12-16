@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_exception.dart';
@@ -46,13 +48,19 @@ class AuthController extends Notifier<AuthState> {
       state = const SignedOut();
       return;
     }
+    // Con la cuenta guardada se entra al instante (con lo guardado en el teléfono) y se
+    // confirma en segundo plano: así no se espera a que el servidor gratuito despierte.
+    final cached = await repo.cachedUser();
+    if (cached != null) {
+      state = SignedIn(cached);
+      unawaited(revalidate());
+      return;
+    }
     try {
       state = SignedIn(await repo.me());
     } on ApiException catch (e) {
       if (e.isNetwork) {
-        // Sin señal o servidor dormido: se entra con el usuario guardado.
-        final cached = await repo.cachedUser();
-        state = cached != null ? SignedIn(cached) : SignedOut(message: e.message);
+        state = SignedOut(message: e.message);
       } else {
         await repo.clearSession();
         state = SignedOut(message: e.message);
