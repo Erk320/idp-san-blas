@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/avatars.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/settings/theme_mode.dart';
+import '../../core/update/app_update.dart';
 import '../../core/validators.dart';
 import '../../core/widgets/form_dialog.dart';
 import '../../core/widgets/form_layout.dart';
@@ -119,6 +120,15 @@ class ProfileScreen extends ConsumerWidget {
                         letterSpacing: 0.5,
                       ),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  _versionLabel(ref.watch(appVersionProvider)),
+                  key: const Key('profile_version'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall!.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
               ],
               ),
             ),
@@ -127,6 +137,10 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// Las compilaciones de prueba (sin `APP_VERSION`) no tienen número de versión.
+  static String _versionLabel(String version) =>
+      parseVersion(version) == null ? 'Versión de prueba' : 'Versión $version';
 
   AuthController _auth(WidgetRef ref) => ref.read(authControllerProvider.notifier);
 

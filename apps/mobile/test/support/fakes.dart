@@ -11,6 +11,7 @@ import 'package:idp_san_blas/core/database/local_database.dart';
 import 'package:idp_san_blas/core/dates.dart';
 import 'package:idp_san_blas/core/providers.dart';
 import 'package:idp_san_blas/core/screen_awake.dart';
+import 'package:idp_san_blas/core/update/app_update.dart';
 import 'package:idp_san_blas/core/widgets/link_opener.dart';
 import 'package:idp_san_blas/features/auth/data/app_user.dart';
 import 'package:idp_san_blas/features/announcements/announcements_providers.dart';
@@ -319,6 +320,22 @@ class FakeScreenAwake implements ScreenAwake {
   Future<void> keepOn(bool on) async => this.on = on;
 }
 
+/// Releases de GitHub en memoria: sin red en las pruebas.
+class FakeReleaseSource implements ReleaseSource {
+  FakeReleaseSource([this.release]);
+
+  AppRelease? release;
+  Object? failWith;
+  var calls = 0;
+
+  @override
+  Future<AppRelease?> latest() async {
+    calls++;
+    if (failWith != null) throw failWith!;
+    return release;
+  }
+}
+
 Future<LocalDatabase> pumpApp(
   WidgetTester tester,
   FakeAuthRepository repo, {
@@ -330,6 +347,8 @@ Future<LocalDatabase> pumpApp(
   FakeSyncRepository? sync,
   FakeScreenAwake? awake,
   List<Uri>? openedLinks,
+  String appVersion = '',
+  FakeReleaseSource? releases,
   LocalDatabase? database,
   Map<String, Object> prefs = const {},
 }) async {
@@ -363,6 +382,8 @@ Future<LocalDatabase> pumpApp(
         pulseAnimationsProvider.overrideWithValue(false),
         adminRepositoryProvider.overrideWithValue(admin ?? FakeAdminRepository()),
         screenAwakeProvider.overrideWithValue(awake ?? FakeScreenAwake()),
+        appVersionProvider.overrideWithValue(appVersion),
+        releaseSourceProvider.overrideWithValue(releases ?? FakeReleaseSource()),
         linkOpenerProvider.overrideWithValue((uri) async {
           openedLinks?.add(uri);
           return true;

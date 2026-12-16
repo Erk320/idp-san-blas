@@ -97,7 +97,7 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Agregado: restablecer contraseña con código de un solo uso. El usuario pide ayuda desde "¿Olvidaste tu contraseña?" (los admins lo ven en vivo en Usuarios) o un admin lo inicia desde el menú del usuario; el código (`XXX-XXX`, 24 h, 5 intentos) cierra sus sesiones y se entrega en persona; con ID + código + contraseña nueva entra directo
 - [x] Verificado en teléfonos: usuario deshabilitado pierde la sesión de inmediato (criterio de la fase), aprobación de cuentas, avisos de chat y restablecer contraseña en sus dos variantes
 
-## Fase 7 — Offline y pulido (en revisión)
+## Fase 7 — Offline y pulido (completa)
 
 - [x] API `GET /sync?since=`: alabanzas, setlists (con sus alabanzas) y eventos cambiados desde la última vez, más los IDs borrados (tabla `sync_deletions`); 5 s de margen para no perder cambios simultáneos; evento en vivo `sync` tras cada cambio
 - [x] App: caché en SQLite (drift) de toda la biblioteca, setlists y calendario; se abre al instante con lo guardado y se pone al día por deltas al abrir, al reconectar y al recibir `sync`
@@ -113,4 +113,16 @@ Pendiente de otras fases: tarjeta "Próximo servicio" (Fase 4), pestaña Chat (F
 - [x] Verificado en teléfonos: abre y muestra el próximo setlist en modo avión (criterio de la fase), modo escenario y reconexión automática
 - [x] Ajustes tras la prueba: con la cuenta guardada la app abre al instante con lo guardado y despierta al servidor en segundo plano (antes esperaba hasta ~1 min con señal); "Escuchar referencia" en la alabanza abre el enlace de referencia (YouTube, etc.)
 - [x] Agregado: chat general del equipo, botón flotante en Inicio con aviso de no leídos (`targetType = team`, `targetId = general`)
-- [ ] Verificar en teléfonos los ajustes y el chat del equipo
+- [x] Verificado en teléfonos: inicio instantáneo con el servidor dormido, enlace de referencia y chat del equipo
+
+## Fase 8 — Lanzamiento (en revisión)
+
+- [x] Llave de firma del equipo creada fuera del repositorio y guardada en los secretos de GitHub (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD`)
+- [x] `release.yml`: tag `vX.Y.Z` → APK firmado con la llave del equipo → GitHub Release; falla si falta un secreto o el tag no es `vX.Y.Z`; "Run workflow" hace un ensayo (compila y firma sin publicar, APK como artefacto)
+- [x] Aviso de actualización: al abrir, la app consulta el último release de GitHub y muestra "Hay una actualización" en Inicio (Descargar / Más tarde); sin conexión no avisa; las compilaciones de prueba no consultan
+- [x] Versión instalada al final de Perfil ("Versión 1.0.0" o "Versión de prueba")
+- [x] Guía de instalación de una página para el equipo y para publicar versiones (`docs/INSTALACION.md`)
+- [x] Pruebas: versiones, lectura del release de GitHub, aviso (nueva, al día, sin conexión, compilación de prueba, Más tarde, Descargar) y versión en Perfil
+- [ ] Ensayo del workflow `release` en verde (comprueba la llave de firma)
+- [ ] Release `v1.0.0` publicado
+- [ ] Piloto: el equipo instala desde GitHub Releases y usa la app un domingo real (criterio de la fase)
