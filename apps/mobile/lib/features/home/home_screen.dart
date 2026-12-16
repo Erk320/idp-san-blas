@@ -12,6 +12,7 @@ import '../comments/team_chat_button.dart';
 import '../songs/data/song.dart';
 import '../songs/songs_providers.dart';
 import 'next_service_card.dart';
+import 'update_banner.dart';
 
 /// Inicio: buscador y lista de todas las alabanzas, con filtros por etiqueta y tono.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -91,6 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         bottom: false,
         child: Column(
           children: [
+            const UpdateBanner(),
             const NextServiceCard(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

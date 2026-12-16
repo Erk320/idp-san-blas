@@ -1,7 +1,7 @@
 name: idp_san_blas
 description: "idp San Blas — alabanzas, acordes y setlists del equipo de alabanza."
 publish_to: "none"
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

@@ -216,7 +216,7 @@ Cada fase termina con pruebas verdes, un commit etiquetado y una revisión tuya 
 idp-san-blas/
 ├── apps/mobile/            # Flutter
 ├── services/api/           # NestJS + Prisma
-├── docs/                   # PLAN.md (este documento), PROGRESS.md, QUESTIONS.md
+├── docs/                   # PLAN.md (este documento), PROGRESS.md, QUESTIONS.md, INSTALACION.md
 ├── .github/workflows/
 │   ├── api-ci.yml          # lint + tests de la API
 │   ├── mobile-ci.yml       # flutter analyze + tests + APK de prueba
@@ -230,8 +230,8 @@ idp-san-blas/
 
 1. Cada Pull Request corre `api-ci` o `mobile-ci` según la carpeta que toque.
 2. Merge a `main` → Render redespliega la API; antes de arrancar corre `prisma migrate deploy`.
-3. Tag `v1.2.0` → `release.yml` compila el APK de release firmado con el keystore guardado en GitHub Secrets (base64) y crea el Release con el APK adjunto y changelog.
-4. Versión de la app: el tag fija `version` y el número de ejecución fija el build number.
+3. Tag `v1.2.0` → `release.yml` compila el APK de release firmado con el keystore guardado en GitHub Secrets (base64) y crea el Release con el APK adjunto y changelog. "Run workflow" hace un ensayo sin publicar. Pasos en `docs/INSTALACION.md`.
+4. Versión de la app: el tag fija `version` (y `APP_VERSION`, que usa el aviso de actualización) y el número de ejecución fija el build number.
 
 **Secretos**
 
