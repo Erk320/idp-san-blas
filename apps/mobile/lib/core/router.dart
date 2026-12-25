@@ -27,6 +27,7 @@ import '../features/setlists/setlists_screen.dart';
 import '../features/songs/song_editor_screen.dart';
 import '../features/songs/song_screen.dart';
 import 'shell.dart';
+import 'widgets/two_pane.dart';
 
 const _publicRoutes = {'/login', '/registro', '/recuperar'};
 
@@ -44,9 +45,7 @@ String? authRedirect(AuthState auth, String location) {
       }
       // Cuenta nueva sin aprobar: solo la pantalla de espera.
       if (user.isPending) return location == '/pendiente' ? null : '/pendiente';
-      if (_publicRoutes.contains(location) ||
-          location == '/cargando' ||
-          location == '/pendiente') {
+      if (_publicRoutes.contains(location) || location == '/cargando' || location == '/pendiente') {
         return '/inicio';
       }
       if (!user.isAdmin && location.startsWith('/perfil/admin')) return '/perfil';
@@ -61,15 +60,16 @@ String? authRedirect(AuthState auth, String location) {
 }
 
 bool _isEditor(String location) =>
-    location == '/inicio/nueva' ||
-    location == '/comunicados/nuevo' ||
-    location.endsWith('/editar');
+    location == '/inicio/nueva' || location == '/comunicados/nuevo' || location.endsWith('/editar');
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (previous, next) => refresh.value++);
 
+  // El reproductor se abre sobre la barra de navegación (pantalla completa).
+  final rootKey = GlobalKey<NavigatorState>();
   final router = GoRouter(
+    navigatorKey: rootKey,
     initialLocation: '/cargando',
     refreshListenable: refresh,
     redirect: (context, state) =>
@@ -95,22 +95,41 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/inicio',
-              builder: (context, state) => const HomeScreen(),
+            ShellRoute(
+              builder: (context, state, child) => TwoPaneLayout(
+                list: HomeScreen(selectedId: state.pathParameters['id']),
+                detail: child,
+              ),
               routes: [
                 GoRoute(
-                  path: 'nueva',
-                  builder: (context, state) => const SongEditorScreen(),
-                ),
-                GoRoute(
-                  path: 'alabanza/:id',
-                  builder: (context, state) => SongScreen(songId: state.pathParameters['id']!),
+                  path: '/inicio',
+                  builder: (context, state) => useTwoPanes(context)
+                      ? const PanePlaceholder(
+                          icon: Icons.library_music_outlined,
+                          text: 'Elige una alabanza para verla aquí.',
+                        )
+                      : const HomeScreen(),
                   routes: [
                     GoRoute(
-                      path: 'editar',
-                      builder: (context, state) =>
-                          SongEditorScreen(songId: state.pathParameters['id']),
+                      path: 'nueva',
+                      builder: (context, state) => const SongEditorScreen(),
+                    ),
+                    GoRoute(
+                      path: 'alabanza/:id',
+                      builder: (context, state) => SongScreen(songId: state.pathParameters['id']!),
+                      routes: [
+                        GoRoute(
+                          path: 'editar',
+                          builder: (context, state) =>
+                              SongEditorScreen(songId: state.pathParameters['id']),
+                        ),
+                        GoRoute(
+                          path: 'escenario',
+                          parentNavigatorKey: rootKey,
+                          builder: (context, state) =>
+                              SongStageScreen(songId: state.pathParameters['id']!),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -118,26 +137,40 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/setlists',
-              builder: (context, state) => const SetlistsScreen(),
+            ShellRoute(
+              builder: (context, state, child) => TwoPaneLayout(
+                list: SetlistsScreen(selectedId: state.pathParameters['id']),
+                detail: child,
+              ),
               routes: [
                 GoRoute(
-                  path: ':id',
-                  builder: (context, state) =>
-                      SetlistDetailScreen(setlistId: state.pathParameters['id']!),
+                  path: '/setlists',
+                  builder: (context, state) => useTwoPanes(context)
+                      ? const PanePlaceholder(
+                          icon: Icons.queue_music,
+                          text: 'Elige un setlist para verlo aquí.',
+                        )
+                      : const SetlistsScreen(),
                   routes: [
                     GoRoute(
-                      path: 'editar',
+                      path: ':id',
                       builder: (context, state) =>
-                          SetlistEditorScreen(setlistId: state.pathParameters['id']!),
-                    ),
-                    GoRoute(
-                      path: 'tocar',
-                      builder: (context, state) => SetlistPlayerScreen(
-                        setlistId: state.pathParameters['id']!,
-                        initialIndex: int.tryParse(state.uri.queryParameters['i'] ?? '') ?? 0,
-                      ),
+                          SetlistDetailScreen(setlistId: state.pathParameters['id']!),
+                      routes: [
+                        GoRoute(
+                          path: 'editar',
+                          builder: (context, state) =>
+                              SetlistEditorScreen(setlistId: state.pathParameters['id']!),
+                        ),
+                        GoRoute(
+                          path: 'tocar',
+                          parentNavigatorKey: rootKey,
+                          builder: (context, state) => SetlistPlayerScreen(
+                            setlistId: state.pathParameters['id']!,
+                            initialIndex: int.tryParse(state.uri.queryParameters['i'] ?? '') ?? 0,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

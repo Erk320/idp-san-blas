@@ -995,18 +995,787 @@ class OutboxCommentsCompanion extends UpdateCompanion<OutboxComment> {
   }
 }
 
+class $CachedSongsTable extends CachedSongs
+    with TableInfo<$CachedSongsTable, CachedSongRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedSongsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+      'data', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, data];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_songs';
+  @override
+  VerificationContext validateIntegrity(Insertable<CachedSongRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+          _dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedSongRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedSongRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      data: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}data'])!,
+    );
+  }
+
+  @override
+  $CachedSongsTable createAlias(String alias) {
+    return $CachedSongsTable(attachedDatabase, alias);
+  }
+}
+
+class CachedSongRow extends DataClass implements Insertable<CachedSongRow> {
+  final String id;
+  final String data;
+  const CachedSongRow({required this.id, required this.data});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  CachedSongsCompanion toCompanion(bool nullToAbsent) {
+    return CachedSongsCompanion(
+      id: Value(id),
+      data: Value(data),
+    );
+  }
+
+  factory CachedSongRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedSongRow(
+      id: serializer.fromJson<String>(json['id']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  CachedSongRow copyWith({String? id, String? data}) => CachedSongRow(
+        id: id ?? this.id,
+        data: data ?? this.data,
+      );
+  CachedSongRow copyWithCompanion(CachedSongsCompanion data) {
+    return CachedSongRow(
+      id: data.id.present ? data.id.value : this.id,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedSongRow(')
+          ..write('id: $id, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedSongRow &&
+          other.id == this.id &&
+          other.data == this.data);
+}
+
+class CachedSongsCompanion extends UpdateCompanion<CachedSongRow> {
+  final Value<String> id;
+  final Value<String> data;
+  final Value<int> rowid;
+  const CachedSongsCompanion({
+    this.id = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedSongsCompanion.insert({
+    required String id,
+    required String data,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        data = Value(data);
+  static Insertable<CachedSongRow> custom({
+    Expression<String>? id,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedSongsCompanion copyWith(
+      {Value<String>? id, Value<String>? data, Value<int>? rowid}) {
+    return CachedSongsCompanion(
+      id: id ?? this.id,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedSongsCompanion(')
+          ..write('id: $id, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CachedSetlistsTable extends CachedSetlists
+    with TableInfo<$CachedSetlistsTable, CachedSetlistRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedSetlistsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+      'data', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, data];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_setlists';
+  @override
+  VerificationContext validateIntegrity(Insertable<CachedSetlistRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+          _dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedSetlistRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedSetlistRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      data: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}data'])!,
+    );
+  }
+
+  @override
+  $CachedSetlistsTable createAlias(String alias) {
+    return $CachedSetlistsTable(attachedDatabase, alias);
+  }
+}
+
+class CachedSetlistRow extends DataClass
+    implements Insertable<CachedSetlistRow> {
+  final String id;
+  final String data;
+  const CachedSetlistRow({required this.id, required this.data});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  CachedSetlistsCompanion toCompanion(bool nullToAbsent) {
+    return CachedSetlistsCompanion(
+      id: Value(id),
+      data: Value(data),
+    );
+  }
+
+  factory CachedSetlistRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedSetlistRow(
+      id: serializer.fromJson<String>(json['id']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  CachedSetlistRow copyWith({String? id, String? data}) => CachedSetlistRow(
+        id: id ?? this.id,
+        data: data ?? this.data,
+      );
+  CachedSetlistRow copyWithCompanion(CachedSetlistsCompanion data) {
+    return CachedSetlistRow(
+      id: data.id.present ? data.id.value : this.id,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedSetlistRow(')
+          ..write('id: $id, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedSetlistRow &&
+          other.id == this.id &&
+          other.data == this.data);
+}
+
+class CachedSetlistsCompanion extends UpdateCompanion<CachedSetlistRow> {
+  final Value<String> id;
+  final Value<String> data;
+  final Value<int> rowid;
+  const CachedSetlistsCompanion({
+    this.id = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedSetlistsCompanion.insert({
+    required String id,
+    required String data,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        data = Value(data);
+  static Insertable<CachedSetlistRow> custom({
+    Expression<String>? id,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedSetlistsCompanion copyWith(
+      {Value<String>? id, Value<String>? data, Value<int>? rowid}) {
+    return CachedSetlistsCompanion(
+      id: id ?? this.id,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedSetlistsCompanion(')
+          ..write('id: $id, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CachedEventsTable extends CachedEvents
+    with TableInfo<$CachedEventsTable, CachedEventRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+      'data', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, data];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_events';
+  @override
+  VerificationContext validateIntegrity(Insertable<CachedEventRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+          _dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedEventRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      data: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}data'])!,
+    );
+  }
+
+  @override
+  $CachedEventsTable createAlias(String alias) {
+    return $CachedEventsTable(attachedDatabase, alias);
+  }
+}
+
+class CachedEventRow extends DataClass implements Insertable<CachedEventRow> {
+  final String id;
+  final String data;
+  const CachedEventRow({required this.id, required this.data});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  CachedEventsCompanion toCompanion(bool nullToAbsent) {
+    return CachedEventsCompanion(
+      id: Value(id),
+      data: Value(data),
+    );
+  }
+
+  factory CachedEventRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedEventRow(
+      id: serializer.fromJson<String>(json['id']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  CachedEventRow copyWith({String? id, String? data}) => CachedEventRow(
+        id: id ?? this.id,
+        data: data ?? this.data,
+      );
+  CachedEventRow copyWithCompanion(CachedEventsCompanion data) {
+    return CachedEventRow(
+      id: data.id.present ? data.id.value : this.id,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedEventRow(')
+          ..write('id: $id, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, data);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedEventRow &&
+          other.id == this.id &&
+          other.data == this.data);
+}
+
+class CachedEventsCompanion extends UpdateCompanion<CachedEventRow> {
+  final Value<String> id;
+  final Value<String> data;
+  final Value<int> rowid;
+  const CachedEventsCompanion({
+    this.id = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedEventsCompanion.insert({
+    required String id,
+    required String data,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        data = Value(data);
+  static Insertable<CachedEventRow> custom({
+    Expression<String>? id,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedEventsCompanion copyWith(
+      {Value<String>? id, Value<String>? data, Value<int>? rowid}) {
+    return CachedEventsCompanion(
+      id: id ?? this.id,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CacheMetaTable extends CacheMeta
+    with TableInfo<$CacheMetaTable, CacheMetaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CacheMetaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+      'key', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+      'value', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cache_meta';
+  @override
+  VerificationContext validateIntegrity(Insertable<CacheMetaData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+          _keyMeta, key.isAcceptableOrUnknown(data['key']!, _keyMeta));
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+          _valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  CacheMetaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CacheMetaData(
+      key: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}key'])!,
+      value: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}value'])!,
+    );
+  }
+
+  @override
+  $CacheMetaTable createAlias(String alias) {
+    return $CacheMetaTable(attachedDatabase, alias);
+  }
+}
+
+class CacheMetaData extends DataClass implements Insertable<CacheMetaData> {
+  final String key;
+  final String value;
+  const CacheMetaData({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  CacheMetaCompanion toCompanion(bool nullToAbsent) {
+    return CacheMetaCompanion(
+      key: Value(key),
+      value: Value(value),
+    );
+  }
+
+  factory CacheMetaData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CacheMetaData(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  CacheMetaData copyWith({String? key, String? value}) => CacheMetaData(
+        key: key ?? this.key,
+        value: value ?? this.value,
+      );
+  CacheMetaData copyWithCompanion(CacheMetaCompanion data) {
+    return CacheMetaData(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CacheMetaData(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CacheMetaData &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class CacheMetaCompanion extends UpdateCompanion<CacheMetaData> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const CacheMetaCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CacheMetaCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  })  : key = Value(key),
+        value = Value(value);
+  static Insertable<CacheMetaData> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CacheMetaCompanion copyWith(
+      {Value<String>? key, Value<String>? value, Value<int>? rowid}) {
+    return CacheMetaCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CacheMetaCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
   late final $LocalNotesTable localNotes = $LocalNotesTable(this);
   late final $PersonalKeysTable personalKeys = $PersonalKeysTable(this);
   late final $OutboxCommentsTable outboxComments = $OutboxCommentsTable(this);
+  late final $CachedSongsTable cachedSongs = $CachedSongsTable(this);
+  late final $CachedSetlistsTable cachedSetlists = $CachedSetlistsTable(this);
+  late final $CachedEventsTable cachedEvents = $CachedEventsTable(this);
+  late final $CacheMetaTable cacheMeta = $CacheMetaTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [localNotes, personalKeys, outboxComments];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+        localNotes,
+        personalKeys,
+        outboxComments,
+        cachedSongs,
+        cachedSetlists,
+        cachedEvents,
+        cacheMeta
+      ];
 }
 
 typedef $$LocalNotesTableCreateCompanionBuilder = LocalNotesCompanion Function({
@@ -1557,6 +2326,533 @@ typedef $$OutboxCommentsTableProcessedTableManager = ProcessedTableManager<
     ),
     OutboxComment,
     PrefetchHooks Function()>;
+typedef $$CachedSongsTableCreateCompanionBuilder = CachedSongsCompanion
+    Function({
+  required String id,
+  required String data,
+  Value<int> rowid,
+});
+typedef $$CachedSongsTableUpdateCompanionBuilder = CachedSongsCompanion
+    Function({
+  Value<String> id,
+  Value<String> data,
+  Value<int> rowid,
+});
+
+class $$CachedSongsTableFilterComposer
+    extends Composer<_$LocalDatabase, $CachedSongsTable> {
+  $$CachedSongsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get data => $composableBuilder(
+      column: $table.data, builder: (column) => ColumnFilters(column));
+}
+
+class $$CachedSongsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $CachedSongsTable> {
+  $$CachedSongsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get data => $composableBuilder(
+      column: $table.data, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CachedSongsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $CachedSongsTable> {
+  $$CachedSongsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$CachedSongsTableTableManager extends RootTableManager<
+    _$LocalDatabase,
+    $CachedSongsTable,
+    CachedSongRow,
+    $$CachedSongsTableFilterComposer,
+    $$CachedSongsTableOrderingComposer,
+    $$CachedSongsTableAnnotationComposer,
+    $$CachedSongsTableCreateCompanionBuilder,
+    $$CachedSongsTableUpdateCompanionBuilder,
+    (
+      CachedSongRow,
+      BaseReferences<_$LocalDatabase, $CachedSongsTable, CachedSongRow>
+    ),
+    CachedSongRow,
+    PrefetchHooks Function()> {
+  $$CachedSongsTableTableManager(_$LocalDatabase db, $CachedSongsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedSongsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedSongsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedSongsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> data = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CachedSongsCompanion(
+            id: id,
+            data: data,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String data,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CachedSongsCompanion.insert(
+            id: id,
+            data: data,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$CachedSongsTable, CachedSongRow>(table),
+                    BaseReferences<_$LocalDatabase, $CachedSongsTable,
+                        CachedSongRow>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$CachedSongsTableProcessedTableManager = ProcessedTableManager<
+    _$LocalDatabase,
+    $CachedSongsTable,
+    CachedSongRow,
+    $$CachedSongsTableFilterComposer,
+    $$CachedSongsTableOrderingComposer,
+    $$CachedSongsTableAnnotationComposer,
+    $$CachedSongsTableCreateCompanionBuilder,
+    $$CachedSongsTableUpdateCompanionBuilder,
+    (
+      CachedSongRow,
+      BaseReferences<_$LocalDatabase, $CachedSongsTable, CachedSongRow>
+    ),
+    CachedSongRow,
+    PrefetchHooks Function()>;
+typedef $$CachedSetlistsTableCreateCompanionBuilder = CachedSetlistsCompanion
+    Function({
+  required String id,
+  required String data,
+  Value<int> rowid,
+});
+typedef $$CachedSetlistsTableUpdateCompanionBuilder = CachedSetlistsCompanion
+    Function({
+  Value<String> id,
+  Value<String> data,
+  Value<int> rowid,
+});
+
+class $$CachedSetlistsTableFilterComposer
+    extends Composer<_$LocalDatabase, $CachedSetlistsTable> {
+  $$CachedSetlistsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get data => $composableBuilder(
+      column: $table.data, builder: (column) => ColumnFilters(column));
+}
+
+class $$CachedSetlistsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $CachedSetlistsTable> {
+  $$CachedSetlistsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get data => $composableBuilder(
+      column: $table.data, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CachedSetlistsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $CachedSetlistsTable> {
+  $$CachedSetlistsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$CachedSetlistsTableTableManager extends RootTableManager<
+    _$LocalDatabase,
+    $CachedSetlistsTable,
+    CachedSetlistRow,
+    $$CachedSetlistsTableFilterComposer,
+    $$CachedSetlistsTableOrderingComposer,
+    $$CachedSetlistsTableAnnotationComposer,
+    $$CachedSetlistsTableCreateCompanionBuilder,
+    $$CachedSetlistsTableUpdateCompanionBuilder,
+    (
+      CachedSetlistRow,
+      BaseReferences<_$LocalDatabase, $CachedSetlistsTable, CachedSetlistRow>
+    ),
+    CachedSetlistRow,
+    PrefetchHooks Function()> {
+  $$CachedSetlistsTableTableManager(
+      _$LocalDatabase db, $CachedSetlistsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedSetlistsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedSetlistsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedSetlistsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> data = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CachedSetlistsCompanion(
+            id: id,
+            data: data,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String data,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CachedSetlistsCompanion.insert(
+            id: id,
+            data: data,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$CachedSetlistsTable, CachedSetlistRow>(table),
+                    BaseReferences<_$LocalDatabase, $CachedSetlistsTable,
+                        CachedSetlistRow>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$CachedSetlistsTableProcessedTableManager = ProcessedTableManager<
+    _$LocalDatabase,
+    $CachedSetlistsTable,
+    CachedSetlistRow,
+    $$CachedSetlistsTableFilterComposer,
+    $$CachedSetlistsTableOrderingComposer,
+    $$CachedSetlistsTableAnnotationComposer,
+    $$CachedSetlistsTableCreateCompanionBuilder,
+    $$CachedSetlistsTableUpdateCompanionBuilder,
+    (
+      CachedSetlistRow,
+      BaseReferences<_$LocalDatabase, $CachedSetlistsTable, CachedSetlistRow>
+    ),
+    CachedSetlistRow,
+    PrefetchHooks Function()>;
+typedef $$CachedEventsTableCreateCompanionBuilder = CachedEventsCompanion
+    Function({
+  required String id,
+  required String data,
+  Value<int> rowid,
+});
+typedef $$CachedEventsTableUpdateCompanionBuilder = CachedEventsCompanion
+    Function({
+  Value<String> id,
+  Value<String> data,
+  Value<int> rowid,
+});
+
+class $$CachedEventsTableFilterComposer
+    extends Composer<_$LocalDatabase, $CachedEventsTable> {
+  $$CachedEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get data => $composableBuilder(
+      column: $table.data, builder: (column) => ColumnFilters(column));
+}
+
+class $$CachedEventsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $CachedEventsTable> {
+  $$CachedEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get data => $composableBuilder(
+      column: $table.data, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CachedEventsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $CachedEventsTable> {
+  $$CachedEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$CachedEventsTableTableManager extends RootTableManager<
+    _$LocalDatabase,
+    $CachedEventsTable,
+    CachedEventRow,
+    $$CachedEventsTableFilterComposer,
+    $$CachedEventsTableOrderingComposer,
+    $$CachedEventsTableAnnotationComposer,
+    $$CachedEventsTableCreateCompanionBuilder,
+    $$CachedEventsTableUpdateCompanionBuilder,
+    (
+      CachedEventRow,
+      BaseReferences<_$LocalDatabase, $CachedEventsTable, CachedEventRow>
+    ),
+    CachedEventRow,
+    PrefetchHooks Function()> {
+  $$CachedEventsTableTableManager(_$LocalDatabase db, $CachedEventsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> data = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CachedEventsCompanion(
+            id: id,
+            data: data,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String data,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CachedEventsCompanion.insert(
+            id: id,
+            data: data,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$CachedEventsTable, CachedEventRow>(table),
+                    BaseReferences<_$LocalDatabase, $CachedEventsTable,
+                        CachedEventRow>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$CachedEventsTableProcessedTableManager = ProcessedTableManager<
+    _$LocalDatabase,
+    $CachedEventsTable,
+    CachedEventRow,
+    $$CachedEventsTableFilterComposer,
+    $$CachedEventsTableOrderingComposer,
+    $$CachedEventsTableAnnotationComposer,
+    $$CachedEventsTableCreateCompanionBuilder,
+    $$CachedEventsTableUpdateCompanionBuilder,
+    (
+      CachedEventRow,
+      BaseReferences<_$LocalDatabase, $CachedEventsTable, CachedEventRow>
+    ),
+    CachedEventRow,
+    PrefetchHooks Function()>;
+typedef $$CacheMetaTableCreateCompanionBuilder = CacheMetaCompanion Function({
+  required String key,
+  required String value,
+  Value<int> rowid,
+});
+typedef $$CacheMetaTableUpdateCompanionBuilder = CacheMetaCompanion Function({
+  Value<String> key,
+  Value<String> value,
+  Value<int> rowid,
+});
+
+class $$CacheMetaTableFilterComposer
+    extends Composer<_$LocalDatabase, $CacheMetaTable> {
+  $$CacheMetaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+      column: $table.key, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get value => $composableBuilder(
+      column: $table.value, builder: (column) => ColumnFilters(column));
+}
+
+class $$CacheMetaTableOrderingComposer
+    extends Composer<_$LocalDatabase, $CacheMetaTable> {
+  $$CacheMetaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+      column: $table.key, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get value => $composableBuilder(
+      column: $table.value, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CacheMetaTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $CacheMetaTable> {
+  $$CacheMetaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$CacheMetaTableTableManager extends RootTableManager<
+    _$LocalDatabase,
+    $CacheMetaTable,
+    CacheMetaData,
+    $$CacheMetaTableFilterComposer,
+    $$CacheMetaTableOrderingComposer,
+    $$CacheMetaTableAnnotationComposer,
+    $$CacheMetaTableCreateCompanionBuilder,
+    $$CacheMetaTableUpdateCompanionBuilder,
+    (
+      CacheMetaData,
+      BaseReferences<_$LocalDatabase, $CacheMetaTable, CacheMetaData>
+    ),
+    CacheMetaData,
+    PrefetchHooks Function()> {
+  $$CacheMetaTableTableManager(_$LocalDatabase db, $CacheMetaTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CacheMetaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CacheMetaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CacheMetaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CacheMetaCompanion(
+            key: key,
+            value: value,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String key,
+            required String value,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CacheMetaCompanion.insert(
+            key: key,
+            value: value,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$CacheMetaTable, CacheMetaData>(table),
+                    BaseReferences<_$LocalDatabase, $CacheMetaTable,
+                        CacheMetaData>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$CacheMetaTableProcessedTableManager = ProcessedTableManager<
+    _$LocalDatabase,
+    $CacheMetaTable,
+    CacheMetaData,
+    $$CacheMetaTableFilterComposer,
+    $$CacheMetaTableOrderingComposer,
+    $$CacheMetaTableAnnotationComposer,
+    $$CacheMetaTableCreateCompanionBuilder,
+    $$CacheMetaTableUpdateCompanionBuilder,
+    (
+      CacheMetaData,
+      BaseReferences<_$LocalDatabase, $CacheMetaTable, CacheMetaData>
+    ),
+    CacheMetaData,
+    PrefetchHooks Function()>;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -1567,4 +2863,12 @@ class $LocalDatabaseManager {
       $$PersonalKeysTableTableManager(_db, _db.personalKeys);
   $$OutboxCommentsTableTableManager get outboxComments =>
       $$OutboxCommentsTableTableManager(_db, _db.outboxComments);
+  $$CachedSongsTableTableManager get cachedSongs =>
+      $$CachedSongsTableTableManager(_db, _db.cachedSongs);
+  $$CachedSetlistsTableTableManager get cachedSetlists =>
+      $$CachedSetlistsTableTableManager(_db, _db.cachedSetlists);
+  $$CachedEventsTableTableManager get cachedEvents =>
+      $$CachedEventsTableTableManager(_db, _db.cachedEvents);
+  $$CacheMetaTableTableManager get cacheMeta =>
+      $$CacheMetaTableTableManager(_db, _db.cacheMeta);
 }

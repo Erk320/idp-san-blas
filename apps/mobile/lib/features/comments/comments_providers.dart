@@ -45,24 +45,35 @@ List<Comment> upsertComment(List<Comment> items, Comment c) {
   return [...rest]..insert(at < 0 ? rest.length : at, c);
 }
 
-/// Chats de setlists con mensajes sin leer: id del setlist → cantidad.
+/// Chats con mensajes sin leer de un tipo (`setlist` o `team`): id de la conversación → cantidad.
 /// Se actualiza con los avisos en vivo y, de respaldo, cada minuto.
-final setlistChatUnreadProvider =
-    AsyncNotifierProvider<SetlistChatUnreadController, Map<String, int>>(
-  SetlistChatUnreadController.new,
+final chatUnreadProvider =
+    AsyncNotifierProvider.family<ChatUnreadController, Map<String, int>, String>(
+  ChatUnreadController.new,
 );
 
-class SetlistChatUnreadController extends AsyncNotifier<Map<String, int>> {
+/// Tipos de chat que muestran aviso de no leídos.
+const unreadChatTypes = {'setlist', 'team'};
+
+/// Chats de setlists: id del setlist → cantidad.
+final setlistChatUnreadProvider = chatUnreadProvider('setlist');
+
+/// Chat general del equipo: cantidad de mensajes sin leer.
+final teamChatUnreadProvider = Provider<int>(
+  (ref) => ref.watch(chatUnreadProvider('team')).valueOrNull?[const CommentTarget.team().id] ?? 0,
+);
+
+class ChatUnreadController extends FamilyAsyncNotifier<Map<String, int>, String> {
   var _seq = 0;
 
   @override
-  Future<Map<String, int>> build() async {
+  Future<Map<String, int>> build(String targetType) async {
     final userId = ref.watch(currentUserProvider.select((u) => u?.id));
     if (userId == null) return const {};
     final sub = ref.watch(realtimeProvider.notifier).events.listen((event) {
       if (event.type == 'ready' ||
           event.type == 'comment' &&
-              (event.data['comment'] as Map?)?['targetType'] == 'setlist') {
+              (event.data['comment'] as Map?)?['targetType'] == targetType) {
         refresh();
       }
     });
@@ -71,14 +82,14 @@ class SetlistChatUnreadController extends AsyncNotifier<Map<String, int>> {
       sub.cancel();
       timer.cancel();
     });
-    return ref.read(communicationRepositoryProvider).unreadComments('setlist');
+    return ref.read(communicationRepositoryProvider).unreadComments(arg);
   }
 
   /// Recarga; si se cruzan dos consultas, gana la última que empezó.
   Future<void> refresh() async {
     final seq = ++_seq;
     try {
-      final counts = await ref.read(communicationRepositoryProvider).unreadComments('setlist');
+      final counts = await ref.read(communicationRepositoryProvider).unreadComments(arg);
       if (seq == _seq) state = AsyncData(counts);
     } on ApiException {
       // Se reintenta con el próximo aviso o ciclo.
@@ -86,11 +97,11 @@ class SetlistChatUnreadController extends AsyncNotifier<Map<String, int>> {
   }
 
   /// Al abrir el chat: el aviso se apaga enseguida, sin esperar a la API.
-  void clear(String setlistId) {
+  void clear(String targetId) {
     final current = state.valueOrNull;
-    if (current == null || !current.containsKey(setlistId)) return;
+    if (current == null || !current.containsKey(targetId)) return;
     _seq++; // descarta una consulta en curso que aún lo contaría
-    state = AsyncData({...current}..remove(setlistId));
+    state = AsyncData({...current}..remove(targetId));
   }
 }
 
@@ -128,7 +139,8 @@ class CommentThreadController
 
   /// La conversación está abierta: lo que llega ya se considera leído.
   Future<void> _markRead() async {
-    final unread = arg.type == 'setlist' ? ref.read(setlistChatUnreadProvider.notifier) : null;
+    final unread =
+        unreadChatTypes.contains(arg.type) ? ref.read(chatUnreadProvider(arg.type).notifier) : null;
     unread?.clear(arg.id);
     try {
       await _repo.markCommentsRead(arg);

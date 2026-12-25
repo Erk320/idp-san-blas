@@ -9,7 +9,10 @@ export const MAX_COMMENT_LENGTH = 2000;
 export const DEFAULT_PAGE = 30;
 export const MAX_PAGE = 50;
 
-const TARGET_MSG = 'Tipo de conversación no válido (song, setlist o day).';
+const TARGET_MSG = 'Tipo de conversación no válido (song, setlist, day o team).';
+
+/** Único chat general del equipo. */
+export const TEAM_CHAT_ID = 'general';
 const BODY_MSG = `El comentario debe tener entre 1 y ${MAX_COMMENT_LENGTH} caracteres.`;
 
 export class CommentTargetDto {
@@ -17,7 +20,10 @@ export class CommentTargetDto {
   @IsEnum(CommentTarget, { message: TARGET_MSG })
   targetType: CommentTarget;
 
-  @ApiProperty({ description: 'uuid de la alabanza o del setlist; fecha AAAA-MM-DD para un día' })
+  @ApiProperty({
+    description:
+      "uuid de la alabanza o del setlist; fecha AAAA-MM-DD para un día; 'general' para el equipo",
+  })
   @IsString({ message: 'Conversación no válida.' })
   @Length(1, 64, { message: 'Conversación no válida.' })
   targetId: string;

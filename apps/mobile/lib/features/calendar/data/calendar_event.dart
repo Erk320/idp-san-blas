@@ -7,6 +7,8 @@ class EventSetlistRef {
   final String name;
   final int itemCount;
 
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'itemCount': itemCount};
+
   factory EventSetlistRef.fromJson(Map<String, dynamic> json) => EventSetlistRef(
         id: json['id'] as String,
         name: json['name'] as String,
@@ -26,6 +28,13 @@ class CalendarEvent {
   final EventSetlistRef? setlist;
 
   DateTime get day => parseDay(date)!;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'date': date,
+        'title': title,
+        'setlist': setlist?.toJson(),
+      };
 
   factory CalendarEvent.fromJson(Map<String, dynamic> json) => CalendarEvent(
         id: json['id'] as String,

@@ -164,11 +164,13 @@ class FakeCommunicationRepository implements CommunicationRepository {
 
   /// Mensajes sin leer por setlist (lo que respondería la API).
   final unreadSetlists = <String, int>{};
+  var unreadTeam = 0;
   final readMarks = <String>[];
 
   @override
   Future<Map<String, int>> unreadComments(String targetType) async {
     calls.add('unread:$targetType');
+    if (targetType == 'team') return unreadTeam == 0 ? {} : {'general': unreadTeam};
     return targetType == 'setlist' ? {...unreadSetlists} : {};
   }
 
@@ -176,6 +178,7 @@ class FakeCommunicationRepository implements CommunicationRepository {
   Future<void> markCommentsRead(CommentTarget target) async {
     readMarks.add('${target.type}:${target.id}');
     if (target.type == 'setlist') unreadSetlists.remove(target.id);
+    if (target.type == 'team') unreadTeam = 0;
   }
 
   @override

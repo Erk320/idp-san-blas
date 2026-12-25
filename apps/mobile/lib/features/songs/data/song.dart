@@ -18,6 +18,16 @@ class SongSummary {
   final String? timeSignature;
   final List<String> tags;
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'author': author,
+        'originalKey': originalKey,
+        'bpm': bpm,
+        'timeSignature': timeSignature,
+        'tags': tags,
+      };
+
   factory SongSummary.fromJson(Map<String, dynamic> json) => SongSummary(
         id: json['id'] as String,
         title: json['title'] as String,
@@ -45,6 +55,13 @@ class Song extends SongSummary {
 
   final String content;
   final String? referenceUrl;
+
+  @override
+  Map<String, dynamic> toJson() => {
+        ...super.toJson(),
+        'content': content,
+        'referenceUrl': referenceUrl,
+      };
 
   factory Song.fromJson(Map<String, dynamic> json) {
     final s = SongSummary.fromJson(json);

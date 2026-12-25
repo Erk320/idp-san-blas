@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../core/dates.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/widgets/form_dialog.dart';
+import '../../core/sync/team_data_controller.dart';
 import '../announcements/pulsing_badge.dart';
 import '../auth/auth_controller.dart';
 import '../comments/comments_providers.dart';
@@ -15,7 +17,10 @@ import 'widgets/message_view.dart';
 
 /// Pestaña Setlists: chip con la fecha si vienen del calendario.
 class SetlistsScreen extends ConsumerWidget {
-  const SetlistsScreen({super.key});
+  const SetlistsScreen({super.key, this.selectedId});
+
+  /// En tabletas: el setlist abierto en el panel de detalle.
+  final String? selectedId;
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     String? createdId;
@@ -50,18 +55,15 @@ class SetlistsScreen extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final setlists = ref.watch(setlistsProvider);
 
-    Future<void> refresh() async {
-      ref.invalidate(setlistsProvider);
-      try {
-        await ref.read(setlistsProvider.future);
-      } catch (_) {}
-    }
+    Future<void> refresh() => syncTeamData(ref);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Setlists')),
       floatingActionButton: isAdmin
           ? FloatingActionButton(
               key: const Key('add_setlist'),
+              // En tableta la lista vive junto a otras pantallas: sin animación compartida.
+              heroTag: null,
               tooltip: 'Nuevo setlist',
               onPressed: () => _create(context, ref),
               child: const Icon(Icons.playlist_add),
@@ -91,7 +93,11 @@ class SetlistsScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 88),
                     itemCount: list.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, i) => _SetlistTile(list[i], today: today),
+                    itemBuilder: (context, i) => _SetlistTile(
+                      list[i],
+                      today: today,
+                      selected: list[i].id == selectedId,
+                    ),
                   ),
           ),
         ),
@@ -108,10 +114,11 @@ String? validateSetlistName(String? v) {
 }
 
 class _SetlistTile extends StatelessWidget {
-  const _SetlistTile(this.setlist, {required this.today});
+  const _SetlistTile(this.setlist, {required this.today, this.selected = false});
 
   final SetlistSummary setlist;
   final DateTime today;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +126,7 @@ class _SetlistTile extends StatelessWidget {
     final count = setlist.itemCount;
     return ListTile(
       minVerticalPadding: 12,
+      selected: selected,
       title: Text(setlist.name),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),

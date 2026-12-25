@@ -49,7 +49,7 @@ La app nunca toca la base de datos directamente: todo pasa por la API, que aplic
 | `setlists` | id, name, created\_by, created\_at, source (`manual`/`calendar`) |  |
 | `setlist_items` | id, setlist\_id, song\_id, position, key\_override, note | La tonalidad asignada vive aquí, no en la alabanza |
 | `calendar_events` | id, date, title ("Culto dominical", "Ensayo"), setlist\_id, created\_by | Un día puede tener varios eventos |
-| `comments` | id, target\_type (`song`/`setlist`/`day`), target\_id, user\_id, body, created\_at, edited\_at, deleted\_at | Una sola tabla para los tres tipos de chat |
+| `comments` | id, target\_type (`song`/`setlist`/`day`/`team`), target\_id, user\_id, body, created\_at, edited\_at, deleted\_at | Una sola tabla para todos los chats (`team` = chat general del equipo, `target_id = 'general'`) |
 | `announcements` | id, title, body, pinned, created\_by, created\_at |  |
 | `announcement_reads` | user\_id, announcement\_id, read\_at | Calcula "no leídos" → brillo del ícono |
 | `app_settings` | key, value | `master_password_hash`, `master_password_must_change` |
@@ -169,7 +169,7 @@ La app nunca toca la base de datos directamente: todo pasa por la API, que aplic
 | Calendario | `GET /calendar?from=&to=` · `POST /calendar/events` · `PATCH /calendar/events/:id` · `DELETE /calendar/events/:id` |
 | Comentarios | `GET /comments?targetType=&targetId=&cursor=` · `POST /comments` · `PATCH /comments/:id` · `DELETE /comments/:id` · `GET /stream` (SSE) |
 | Comunicados | `GET /announcements` · `GET /announcements/unread-count` · `POST /announcements` (admin) · `POST /announcements/:id/read` |
-| Sistema | `GET /health` · `GET /sync?since=` |
+| Sistema | `GET /health` · `GET /health/live` (chequeo de Render, sin base) · `GET /sync?since=` |
 
 Todas las respuestas de error con el mismo formato `{ code, message }` en español; validación con DTOs; documentación automática con Swagger en `/docs`.
 
@@ -216,12 +216,12 @@ Cada fase termina con pruebas verdes, un commit etiquetado y una revisión tuya 
 idp-san-blas/
 ├── apps/mobile/            # Flutter
 ├── services/api/           # NestJS + Prisma
-├── docs/                   # PLAN.md (este documento), PROGRESS.md, QUESTIONS.md
+├── docs/                   # PLAN.md (este documento), PROGRESS.md, QUESTIONS.md, INSTALACION.md
 ├── .github/workflows/
 │   ├── api-ci.yml          # lint + tests de la API
 │   ├── mobile-ci.yml       # flutter analyze + tests + APK de prueba
 │   ├── release.yml         # tag v* → APK firmado → GitHub Release
-│   └── db-backup.yml       # pg_dump programado
+│   └── db-backup.yml       # pg_dump diario, cifrado
 ├── render.yaml             # Blueprint de Render
 └── AGENTS.md / CLAUDE.md   # reglas para el agente
 ```
@@ -230,13 +230,13 @@ idp-san-blas/
 
 1. Cada Pull Request corre `api-ci` o `mobile-ci` según la carpeta que toque.
 2. Merge a `main` → Render redespliega la API; antes de arrancar corre `prisma migrate deploy`.
-3. Tag `v1.2.0` → `release.yml` compila el APK de release firmado con el keystore guardado en GitHub Secrets (base64) y crea el Release con el APK adjunto y changelog.
-4. Versión de la app: el tag fija `version` y el número de ejecución fija el build number.
+3. Tag `v1.2.0` → `release.yml` compila el APK de release firmado con el keystore guardado en GitHub Secrets (base64) y crea el Release con el APK adjunto y changelog. "Run workflow" hace un ensayo sin publicar. Pasos en `docs/INSTALACION.md`.
+4. Versión de la app: el tag fija `version` (y `APP_VERSION`, que usa el aviso de actualización) y el número de ejecución fija el build number.
 
 **Secretos**
 
-- GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`, `DATABASE_URL` y `BACKUP_PASSPHRASE` (para backups cifrados; ver `docs/RESPALDOS.md`).
-- Render: `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN`.
+- GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`; `DATABASE_URL` (URL directa de Neon) y `BACKUP_PASSPHRASE` para los respaldos cifrados (ver `docs/RESPALDOS.md`).
+- Render: `DATABASE_URL` (URL directa de Neon, ver `docs/MIGRACION-NEON.md`), `JWT_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN`.
 - La Master Password inicial no se guarda como secreto en texto: la semilla la hashea una sola vez.
 
 ## 12. Riesgos y consideraciones
@@ -244,7 +244,7 @@ idp-san-blas/
 | Riesgo | Impacto | Mitigación |
 | --- | --- | --- |
 | El servicio web gratuito de Render se duerme tras 15 minutos sin tráfico y tarda cerca de un minuto en despertar | El primer usuario del domingo espera | Pantalla "Conectando con el servidor…", caché local para leer de inmediato; evaluar plan de pago para la API |
-| La base Postgres gratuita de Render expira 30 días después de creada (14 días extra para pasar a pago antes de borrarse) | Pérdida total de datos | **No usar la base gratuita en producción**: plan de pago de Render u otro proveedor de Postgres; backup diario con `db-backup.yml` |
+| Borrado o cambio accidental de datos: el plan gratuito de Neon solo permite volver atrás 6 horas (la base de Render, que expiraba a los 30 días, ya no se usa) | Pérdida de datos | Respaldo diario cifrado con `db-backup.yml`, 30 días de copias (ver `docs/RESPALDOS.md`) |
 | El disco de Render es efímero: archivos subidos se pierden al reiniciar | Fotos o adjuntos desaparecen | Ya resuelto: avatares predefinidos y logo dentro de la app |
 | Conexiones en tiempo real se cortan cuando el servidor se duerme | Chat no llega | SSE con reconexión automática + polling cada 30 s de respaldo |
 | Instalación de APK fuera de Play Store | Android pide permitir "fuentes desconocidas"; Play Protect puede advertir | Guía de instalación de una página; considerar Play Store más adelante |

@@ -3,6 +3,11 @@ import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../auth/decorators';
 import { PrismaService } from '../prisma/prisma.service';
 
+export interface LiveResponse {
+  status: 'ok';
+  uptime: number;
+}
+
 export interface HealthResponse {
   status: 'ok';
   db: 'ok' | 'error';
@@ -15,6 +20,15 @@ export interface HealthResponse {
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Para el chequeo de Render (cada 5 s): no toca la base, así la base de Neon puede
+   * dormirse cuando nadie usa la app y no gasta sus horas gratuitas.
+   */
+  @Get('live')
+  live(): LiveResponse {
+    return { status: 'ok', uptime: Math.round(process.uptime()) };
+  }
 
   /** Siempre responde 200 para que Render no reinicie la API si la base tarda en despertar. */
   @Get()

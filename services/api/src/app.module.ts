@@ -12,6 +12,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { SetlistsModule } from './setlists/setlists.module';
 import { SongsModule } from './songs/songs.module';
+import { SyncModule } from './sync/sync.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module';
     RealtimeModule,
     CommentsModule,
     AnnouncementsModule,
+    SyncModule,
   ],
 })
 export class AppModule {}

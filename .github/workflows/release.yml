@@ -1,8 +1,11 @@
 name: release
 
+# Tag vX.Y.Z → APK firmado con la llave del equipo → GitHub Release (la app avisa de la versión nueva).
+# "Run workflow" (ensayo): compila y firma igual, pero solo deja el APK como artefacto, sin publicar.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -30,38 +33,62 @@ jobs:
       - run: flutter test
 
       # El tag fija la versión (v1.2.0 → 1.2.0) y el número de ejecución fija el build number.
+      # APP_VERSION le dice a la app qué versión es, para el aviso de actualización.
       - name: Compilar APK de release
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          flutter build apk --release --build-name="$VERSION" --build-number="${{ github.run_number }}"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            NAME="$GITHUB_REF_NAME"
+          else
+            VERSION=1.0.0
+            NAME=ensayo
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::El tag debe ser vX.Y.Z (por ejemplo v1.0.0), no $GITHUB_REF_NAME."
+            exit 1
+          fi
+          flutter build apk --release --build-name="$VERSION" --build-number="${{ github.run_number }}" \
+            --dart-define=APP_VERSION="$VERSION"
+          echo "APK_NAME=idp-san-blas-$NAME.apk" >> "$GITHUB_ENV"
 
-      - name: Firmar APK con el keystore
+      - name: Firmar APK con la llave del equipo
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
-          APK=build/app/outputs/flutter-apk/app-release.apk
-          OUT="idp-san-blas-${GITHUB_REF_NAME}.apk"
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::warning::Sin ANDROID_KEYSTORE_BASE64: el APK queda firmado con la clave de depuración."
-            cp "$APK" "$OUT"
-          else
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-            "$APKSIGNER" sign \
-              --ks "$RUNNER_TEMP/release.jks" \
-              --ks-key-alias "$ANDROID_KEY_ALIAS" \
-              --ks-pass "pass:$ANDROID_STORE_PASSWORD" \
-              --key-pass "pass:$ANDROID_KEY_PASSWORD" \
-              --out "$OUT" "$APK"
-            "$APKSIGNER" verify "$OUT"
-            rm -f "$RUNNER_TEMP/release.jks"
-          fi
-          echo "APK_PATH=apps/mobile/$OUT" >> "$GITHUB_ENV"
+          # Sin la llave del equipo no se publica: un APK firmado con otra clave
+          # no se puede instalar encima de la versión anterior.
+          for s in ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_STORE_PASSWORD; do
+            if [ -z "${!s}" ]; then
+              echo "::error::Falta el secreto $s (ver docs/INSTALACION.md, sección Publicar una versión)."
+              exit 1
+            fi
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$RUNNER_TEMP/release.jks"' EXIT
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          # Las contraseñas se leen de variables de entorno, no de la línea de comandos.
+          "$APKSIGNER" sign \
+            --ks "$RUNNER_TEMP/release.jks" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_STORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$APK_NAME" build/app/outputs/flutter-apk/app-release.apk
+          "$APKSIGNER" verify --print-certs "$APK_NAME" | grep -i 'certificate DN'
 
-      - uses: softprops/action-gh-release@v2
+      - name: Publicar el release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
         with:
-          files: ${{ env.APK_PATH }}
+          files: apps/mobile/${{ env.APK_NAME }}
           generate_release_notes: true
+
+      - name: Guardar el APK del ensayo
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: idp-san-blas-ensayo
+          path: apps/mobile/${{ env.APK_NAME }}
+          retention-days: 7

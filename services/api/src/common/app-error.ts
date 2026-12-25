@@ -50,6 +50,12 @@ export const Errors = {
     new AppError(HttpStatus.NOT_FOUND, 'COMENTARIO_NO_ENCONTRADO', 'No se encontró el comentario.'),
   comunicadoNoEncontrado: () =>
     new AppError(HttpStatus.NOT_FOUND, 'COMUNICADO_NO_ENCONTRADO', 'No se encontró el comunicado.'),
+  conversacionNoEncontrada: () =>
+    new AppError(
+      HttpStatus.NOT_FOUND,
+      'CONVERSACION_NO_ENCONTRADA',
+      'No se encontró la conversación.',
+    ),
   diaInvalido: () =>
     new AppError(HttpStatus.BAD_REQUEST, 'DIA_INVALIDO', 'Fecha no válida. Formato: AAAA-MM-DD.'),
   rangoInvalido: () =>

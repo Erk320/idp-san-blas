@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -8,11 +10,15 @@ import 'package:idp_san_blas/core/network/api_exception.dart';
 import 'package:idp_san_blas/core/database/local_database.dart';
 import 'package:idp_san_blas/core/dates.dart';
 import 'package:idp_san_blas/core/providers.dart';
+import 'package:idp_san_blas/core/screen_awake.dart';
+import 'package:idp_san_blas/core/update/app_update.dart';
+import 'package:idp_san_blas/core/widgets/link_opener.dart';
 import 'package:idp_san_blas/features/auth/data/app_user.dart';
 import 'package:idp_san_blas/features/announcements/announcements_providers.dart';
 import 'package:idp_san_blas/features/auth/data/auth_repository.dart';
 import 'package:idp_san_blas/features/comments/comments_providers.dart';
 import 'package:idp_san_blas/core/realtime/realtime_controller.dart';
+import 'package:idp_san_blas/core/sync/team_data_controller.dart';
 import 'package:idp_san_blas/features/setlists/planning_providers.dart';
 import 'package:idp_san_blas/features/songs/data/song.dart';
 import 'package:idp_san_blas/features/songs/data/songs_repository.dart';
@@ -24,10 +30,12 @@ import 'package:idp_san_blas/features/admin/admin_providers.dart';
 import 'fake_admin.dart';
 import 'fake_communication.dart';
 import 'fake_planning.dart';
+import 'fake_sync.dart';
 
 export 'fake_admin.dart';
 export 'fake_communication.dart';
 export 'fake_planning.dart';
+export 'fake_sync.dart';
 
 const testUser = AppUser(
   id: 'u1',
@@ -121,9 +129,13 @@ class FakeAuthRepository implements AuthRepository {
     return _user = testUser;
   }
 
+  /// Si se asigna, `me()` espera a que se complete (servidor dormido despertando).
+  Completer<void>? meGate;
+
   @override
   Future<AppUser> me() async {
     calls.add('me');
+    await meGate?.future;
     if (meFailsWith != null) throw meFailsWith!;
     return _user!;
   }
@@ -300,6 +312,30 @@ class FakeSongsRepository implements SongsRepository {
 }
 
 /// Monta la app completa con repositorios falsos y SQLite en memoria.
+/// Registra si la pantalla debería quedarse encendida (sin tocar el plugin).
+class FakeScreenAwake implements ScreenAwake {
+  bool on = false;
+
+  @override
+  Future<void> keepOn(bool on) async => this.on = on;
+}
+
+/// Releases de GitHub en memoria: sin red en las pruebas.
+class FakeReleaseSource implements ReleaseSource {
+  FakeReleaseSource([this.release]);
+
+  AppRelease? release;
+  Object? failWith;
+  var calls = 0;
+
+  @override
+  Future<AppRelease?> latest() async {
+    calls++;
+    if (failWith != null) throw failWith!;
+    return release;
+  }
+}
+
 Future<LocalDatabase> pumpApp(
   WidgetTester tester,
   FakeAuthRepository repo, {
@@ -308,6 +344,11 @@ Future<LocalDatabase> pumpApp(
   FakeCommunicationRepository? communication,
   FakeRealtimeSource? realtime,
   FakeAdminRepository? admin,
+  FakeSyncRepository? sync,
+  FakeScreenAwake? awake,
+  List<Uri>? openedLinks,
+  String appVersion = '',
+  FakeReleaseSource? releases,
   LocalDatabase? database,
   Map<String, Object> prefs = const {},
 }) async {
@@ -315,6 +356,8 @@ Future<LocalDatabase> pumpApp(
   final sharedPrefs = await SharedPreferences.getInstance();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = database ?? LocalDatabase(NativeDatabase.memory());
+  final songsRepo = songs ?? FakeSongsRepository();
+  final planningRepo = planning ?? FakePlanningRepository();
   addTearDown(() async {
     // Desmonta la app antes de cerrar la base para cancelar sus consultas activas.
     await tester.pumpWidget(const SizedBox.shrink());
@@ -327,8 +370,10 @@ Future<LocalDatabase> pumpApp(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPrefs),
         authRepositoryProvider.overrideWithValue(repo),
-        songsRepositoryProvider.overrideWithValue(songs ?? FakeSongsRepository()),
-        planningRepositoryProvider.overrideWithValue(planning ?? FakePlanningRepository()),
+        songsRepositoryProvider.overrideWithValue(songsRepo),
+        planningRepositoryProvider.overrideWithValue(planningRepo),
+        syncRepositoryProvider
+            .overrideWithValue(sync ?? FakeSyncRepository(songsRepo, planningRepo)),
         todayProvider.overrideWithValue(testToday),
         localDatabaseProvider.overrideWithValue(db),
         communicationRepositoryProvider
@@ -336,6 +381,13 @@ Future<LocalDatabase> pumpApp(
         realtimeSourceProvider.overrideWithValue(realtime ?? FakeRealtimeSource()),
         pulseAnimationsProvider.overrideWithValue(false),
         adminRepositoryProvider.overrideWithValue(admin ?? FakeAdminRepository()),
+        screenAwakeProvider.overrideWithValue(awake ?? FakeScreenAwake()),
+        appVersionProvider.overrideWithValue(appVersion),
+        releaseSourceProvider.overrideWithValue(releases ?? FakeReleaseSource()),
+        linkOpenerProvider.overrideWithValue((uri) async {
+          openedLinks?.add(uri);
+          return true;
+        }),
       ],
       child: const IdpApp(),
     ),

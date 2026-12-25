@@ -286,6 +286,50 @@ describe('Comentarios, comunicados y tiempo real (e2e)', () => {
     });
   });
 
+  describe('chat general del equipo', () => {
+    it('todos escriben y leen en "general", llega en vivo y cuenta no leídos', async () => {
+      const bobStream = await stream(bob);
+      const sent = await post(admin, {
+        targetType: 'team',
+        targetId: 'general',
+        body: 'Ensayo el sábado',
+      }).expect(201);
+      await bobStream.waitFor(
+        (e) =>
+          e.type === 'comment' &&
+          (e.data as { comment: { id: string } }).comment.id === sent.body.id,
+      );
+      await post(bob, { targetType: 'team', targetId: 'general', body: 'Ahí estaré' }).expect(201);
+
+      const page = await api
+        .get('/api/v1/comments')
+        .query({ targetType: 'team', targetId: 'general' })
+        .set(bearer(bob))
+        .expect(200);
+      expect(page.body.items.map((c: { body: string }) => c.body)).toEqual([
+        'Ahí estaré',
+        'Ensayo el sábado',
+      ]);
+
+      const unread = await api
+        .get('/api/v1/comments/unread')
+        .query({ targetType: 'team' })
+        .set(bearer(bob))
+        .expect(200);
+      expect(unread.body).toEqual([{ targetId: 'general', count: 1 }]);
+      await api
+        .post('/api/v1/comments/read')
+        .set(bearer(bob))
+        .send({ targetType: 'team', targetId: 'general' })
+        .expect(204);
+
+      const bad = await post(bob, { targetType: 'team', targetId: 'otro', body: 'hola' }).expect(
+        404,
+      );
+      expect(bad.body.code).toBe('CONVERSACION_NO_ENCONTRADA');
+    });
+  });
+
   describe('comunicados', () => {
     it('solo un admin publica', async () => {
       const res = await api

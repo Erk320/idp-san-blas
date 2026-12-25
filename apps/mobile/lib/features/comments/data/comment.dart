@@ -6,7 +6,10 @@ class CommentTarget {
   const CommentTarget.setlist(String id) : this('setlist', id);
   const CommentTarget.day(String date) : this('day', date);
 
-  /// `song`, `setlist` o `day`.
+  /// Chat general del equipo (uno solo).
+  const CommentTarget.team() : this('team', 'general');
+
+  /// `song`, `setlist`, `day` o `team`.
   final String type;
   final String id;
 

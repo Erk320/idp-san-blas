@@ -23,14 +23,14 @@ void main() {
       expect(find.byKey(const Key('add_song')), findsNothing, reason: 'solo admin');
     });
 
-    testWidgets('busca por fragmento de letra (en el servidor) sin tildes', (tester) async {
+    testWidgets('busca por fragmento de letra sin tildes, en el teléfono', (tester) async {
       final songs = FakeSongsRepository();
       await pumpApp(tester, FakeAuthRepository(signedInAs: testUser), songs: songs);
 
       await tester.enterText(find.byKey(const Key('song_search')), 'corazon entona');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
-      expect(songs.calls, contains('list:corazon entona'));
+      expect(songs.calls.where((c) => c.startsWith('list')), isEmpty, reason: 'sin pedir al servidor');
       expect(find.widgetWithText(ListTile, 'Cuán grande es Él'), findsOneWidget);
       expect(find.widgetWithText(ListTile, 'Alabad'), findsNothing);
 
@@ -68,10 +68,12 @@ void main() {
         ..failWith = const ApiException(ApiException.sinConexion, 'Sin conexión con el servidor.');
       await pumpApp(tester, FakeAuthRepository(signedInAs: testUser), songs: songs);
       expect(find.text('Sin conexión con el servidor.'), findsOneWidget);
+      expect(find.byKey(const Key('offline_banner')), findsOneWidget);
 
       songs.failWith = null;
-      await tapOn(tester, find.text('Reintentar'));
+      await tapOn(tester, find.text('Reintentar').first);
       expect(find.widgetWithText(ListTile, 'Alabad'), findsOneWidget);
+      expect(find.byKey(const Key('offline_banner')), findsNothing);
     });
 
     testWidgets('biblioteca vacía', (tester) async {
@@ -170,12 +172,16 @@ void main() {
       expect(find.text('De Beto'), findsNothing);
     });
 
-    testWidgets('alabanza borrada por otro muestra el error', (tester) async {
+    testWidgets('alabanza quitada en otro teléfono desaparece con el aviso en vivo', (tester) async {
       final songs = FakeSongsRepository();
-      await pumpApp(tester, FakeAuthRepository(signedInAs: testUser), songs: songs);
+      final realtime = FakeRealtimeSource();
+      await pumpApp(tester, FakeAuthRepository(signedInAs: testUser),
+          songs: songs, realtime: realtime);
+      expect(find.widgetWithText(ListTile, 'Alabad'), findsOneWidget);
       songs.songs.removeWhere((s) => s.id == 's2');
-      await tapOn(tester, find.widgetWithText(ListTile, 'Alabad'));
-      expect(find.text('La alabanza no existe o fue quitada.'), findsOneWidget);
+      realtime.emit('sync', {'entity': 'song'});
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Alabad'), findsNothing);
     });
   });
 
