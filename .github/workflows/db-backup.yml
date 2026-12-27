@@ -13,14 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Verificar secretos
-        id: check
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
-            echo "::notice::Secreto DATABASE_URL no configurado; se omite el respaldo."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            # En rojo, no omitido: un respaldo que no se hizo no debe verse como correcto.
+            echo "::error::Falta el secreto DATABASE_URL: no se hizo el respaldo (ver docs/RESPALDOS.md)."
+            exit 1
           elif [ -z "$BACKUP_PASSPHRASE" ]; then
             echo "::error::Falta el secreto BACKUP_PASSPHRASE: nunca se sube un respaldo sin cifrar."
             exit 1
@@ -30,13 +30,11 @@ jobs:
           fi
       # pg_dump debe ser de la misma versión que la base o más nueva (Neon: Postgres 18).
       - name: Instalar pg_dump 18
-        if: steps.check.outputs.skip != 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-18
       - name: Respaldar y cifrar la base de datos
-        if: steps.check.outputs.skip != 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -52,7 +50,6 @@ jobs:
           rm -f "$FILE"
           echo "BACKUP_FILE=$FILE.gpg" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
-        if: steps.check.outputs.skip != 'true'
         with:
           name: ${{ env.BACKUP_FILE }}
           path: ${{ env.BACKUP_FILE }}

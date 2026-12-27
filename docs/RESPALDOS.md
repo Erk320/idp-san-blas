@@ -9,7 +9,8 @@ a las 07:00 UTC y guarda el archivo 30 días en GitHub Actions.
 El repositorio es público y cualquier persona con cuenta de GitHub puede descargar esos archivos.
 Por eso el respaldo se sube **solo cifrado** (AES-256 con GnuPG) con una contraseña que guarda
 el administrador fuera de GitHub. Sin esa contraseña nadie, ni siquiera nosotros, puede abrirlo.
-Si falta la contraseña, el workflow falla en lugar de subir el respaldo sin cifrar.
+Si falta la contraseña o la URL de la base, el workflow falla (en rojo): nunca sube el respaldo sin
+cifrar ni aparece como correcto sin haberlo hecho.
 
 ## Activarlo (una vez)
 
@@ -17,7 +18,8 @@ Si falta la contraseña, el workflow falla en lugar de subir el respaldo sin cif
    base `neondb` → apaga **Connection pooling** → copia la URL.
    - El nombre del servidor **no** debe llevar `-pooler`.
    - Cópiala de Neon, no de Render: la de Render puede llevar `schema=public`, que aquí no sirve.
-2. En GitHub: repositorio → **Settings → Secrets and variables → Actions → New repository secret**:
+2. En GitHub: repositorio → **Settings → Secrets and variables → Actions → New repository secret**,
+   con estos nombres exactos:
    - `DATABASE_URL`: la URL del paso 1.
    - `BACKUP_PASSPHRASE`: una frase larga (cinco o seis palabras al azar). Los archivos cifrados
      son públicos, así que una contraseña corta se podría adivinar.
