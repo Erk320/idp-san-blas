@@ -221,7 +221,7 @@ idp-san-blas/
 │   ├── api-ci.yml          # lint + tests de la API
 │   ├── mobile-ci.yml       # flutter analyze + tests + APK de prueba
 │   ├── release.yml         # tag v* → APK firmado → GitHub Release
-│   └── db-backup.yml       # pg_dump programado
+│   └── db-backup.yml       # pg_dump diario, cifrado
 ├── render.yaml             # Blueprint de Render
 └── AGENTS.md / CLAUDE.md   # reglas para el agente
 ```
@@ -235,7 +235,7 @@ idp-san-blas/
 
 **Secretos**
 
-- GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`, `DATABASE_URL` (para backups); `SOURCE_DATABASE_URL` y `TARGET_DATABASE_URL` solo durante la copia a Neon.
+- GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`; `DATABASE_URL` (URL directa de Neon) y `BACKUP_PASSPHRASE` para los respaldos cifrados (ver `docs/RESPALDOS.md`).
 - Render: `DATABASE_URL` (URL directa de Neon, ver `docs/MIGRACION-NEON.md`), `JWT_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN`.
 - La Master Password inicial no se guarda como secreto en texto: la semilla la hashea una sola vez.
 
@@ -244,7 +244,7 @@ idp-san-blas/
 | Riesgo | Impacto | Mitigación |
 | --- | --- | --- |
 | El servicio web gratuito de Render se duerme tras 15 minutos sin tráfico y tarda cerca de un minuto en despertar | El primer usuario del domingo espera | Pantalla "Conectando con el servidor…", caché local para leer de inmediato; evaluar plan de pago para la API |
-| La base Postgres gratuita de Render expira 30 días después de creada (14 días extra para pasar a pago antes de borrarse) | Pérdida total de datos | **No usar la base gratuita en producción**: plan de pago de Render u otro proveedor de Postgres; backup diario con `db-backup.yml` |
+| Borrado o cambio accidental de datos: el plan gratuito de Neon solo permite volver atrás 6 horas (la base de Render, que expiraba a los 30 días, ya no se usa) | Pérdida de datos | Respaldo diario cifrado con `db-backup.yml`, 30 días de copias (ver `docs/RESPALDOS.md`) |
 | El disco de Render es efímero: archivos subidos se pierden al reiniciar | Fotos o adjuntos desaparecen | Ya resuelto: avatares predefinidos y logo dentro de la app |
 | Conexiones en tiempo real se cortan cuando el servidor se duerme | Chat no llega | SSE con reconexión automática + polling cada 30 s de respaldo |
 | Instalación de APK fuera de Play Store | Android pide permitir "fuentes desconocidas"; Play Protect puede advertir | Guía de instalación de una página; considerar Play Store más adelante |
